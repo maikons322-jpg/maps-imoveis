@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAPS imóveis v1.4.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+
+  <!-- BIBLIOTECAS PARA LEITURA DE ARQUIVOS (PDF, WORD, EXCEL) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- CABEÇALHO -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow">
+          <i class="fa-solid fa-building-shield"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight">MAPS <span class="text-blue-600">imóveis</span></h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Lei do Inquilinato & Alojamento Corporativo</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" onclick="toggleTheme()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i id="themeIcon" class="fa-solid fa-moon mr-1"></i>
+          <span id="themeLabel">Escuro</span>
+        </button>
+
+        <div id="userHeaderBox" class="hidden items-center gap-2">
+          <div class="text-right hidden sm:block">
+            <div id="headerUserName" class="text-xs font-bold"></div>
+            <div id="headerUserEmail" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+          </div>
+          <button type="button" onclick="logoutUser()" class="px-3 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/50 transition">
+            Sair
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TELA DE LOGIN / CADASTRO -->
+  <main id="authView" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg p-6">
+      <div class="text-center mb-5">
+        <h2 class="text-xl font-bold">Acesso ao Sistema</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Login local imediato (salvo neste navegador)</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-5">
+        <button id="tabLogin" type="button" onclick="setAuthTab('login')" class="py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow">Entrar</button>
+        <button id="tabRegister" type="button" onclick="setAuthTab('register')" class="py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400">Criar Conta</button>
+      </div>
+
+      <form id="loginForm" onsubmit="doLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">E-mail</label>
+          <input id="loginEmail" type="email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Senha</label>
+          <input id="loginPass" type="password" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">Entrar</button>
+      </form>
+
+      <form id="registerForm" onsubmit="doRegister(event)" class="space-y-3 hidden">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nome completo</label>
+          <input id="regName" type="text" required placeholder="Seu nome" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">E-mail</label>
+          <input id="regEmail" type="email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Senha (mín. 6 caracteres)</label>
+          <input id="regPass" type="password" minlength="6" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">Criar Conta</button>
+      </form>
+
+      <div id="authMessage" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold"></div>
+    </div>
+  </main>
+
+  <!-- PAINEL PRINCIPAL -->
+  <main id="appView" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
+    <!-- CONFIGURAÇÃO DE API -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+        <div class="flex-1">
+          <label for="apiKeyInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
+            Chave de API (Gemini / IA)
+          </label>
+          <input id="apiKeyInput" type="password" placeholder="Cole sua chave de API aqui" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+            Salvar API
+          </button>
+          <button type="button" onclick="clearApiKey()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Limpar
+          </button>
+        </div>
+      </div>
+      <p id="apiStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Status da API: Nenhuma chave salva (usando regra local da Lei 8.245/91).</p>
+    </section>
+
+    <!-- UPLOAD E ANÁLISE DE ARQUIVOS (PDF, WORD, EXCEL) -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <div>
+        <h2 class="text-base font-bold flex items-center gap-2">
+          <i class="fa-solid fa-file-arrow-up text-blue-600"></i> Upload do Contrato (PDF, Word ou Excel)
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Selecione o arquivo do contrato para extrair e analisar automaticamente os 7 tópicos contratuais.</p>
+      </div>
+
+      <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/50 transition">
+        <input type="file" id="contractFileInput" accept=".pdf,.docx,.xlsx,.xls" onchange="handleFileUpload(event)" class="hidden" />
+        <label for="contractFileInput" class="cursor-pointer flex flex-col items-center gap-2">
+          <div class="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Clique para selecionar o arquivo</span>
+          <span class="text-[11px] text-slate-500">Formatos aceitos: .PDF, .DOCX (Word), .XLSX (Excel)</span>
+        </label>
+      </div>
+
+      <div id="fileLoadingStatus" class="hidden text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-2">
+        <i class="fa-solid fa-circle-notch fa-spin"></i> Extraindo texto do arquivo...
+      </div>
+
+      <div>
+        <div class="flex justify-between items-center mb-1">
+          <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Texto Extraído do Contrato</label>
+          <span id="fileNameBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Nenhum arquivo carregado</span>
+        </div>
+        <textarea id="contractInput" rows="6" placeholder="O texto extraído do arquivo PDF, Word ou Excel aparecerá aqui automaticamente..." class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="analyzeContract()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+          <i class="fa-solid fa-magnifying-glass mr-1"></i> Analisar Contrato
+        </button>
+        <button type="button" onclick="clearExtractedText()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Limpar Texto
+        </button>
+      </div>
+
+      <!-- RETORNO ESTRUTURADO DA ANÁLISE -->
+      <div id="analysisBox" class="hidden p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-xs leading-relaxed space-y-3"></div>
+    </section>
+  </main>
+
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 dark:text-slate-400">
+    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v1.4.0</span>
+  </footer>
+
+  <script>
+    const USERS_KEY = "maps_imoveis_users_v140";
+    const SESSION_KEY = "maps_imoveis_session_v140";
+    const THEME_KEY = "maps_imoveis_theme_v140";
+    const API_KEY_STORAGE = "maps_imoveis_api_key_v140";
+
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      const icon = document.getElementById("themeIcon");
+      const label = document.getElementById("themeLabel");
+      if (theme === "dark") {
+        html.classList.add("dark");
+        icon.className = "fa-solid fa-sun mr-1";
+        label.textContent = "Claro";
+      } else {
+        html.classList.remove("dark");
+        icon.className = "fa-solid fa-moon mr-1";
+        label.textContent = "Escuro";
+      }
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains("dark");
+      applyTheme(isDark ? "light" : "dark");
+    }
+
+    function setAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("tabLogin").className = isLogin
+        ? "py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow"
+        : "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400";
+      document.getElementById("tabRegister").className = !isLogin
+        ? "py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow"
+        : "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400";
+      hideAuthMessage();
+    }
+
+    function showAuthMessage(msg, error = true) {
+      const box = document.getElementById("authMessage");
+      box.classList.remove("hidden");
+      box.className = error
+        ? "mt-4 p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
+        : "mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
+      box.textContent = msg;
+    }
+
+    function hideAuthMessage() {
+      document.getElementById("authMessage").classList.add("hidden");
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); } catch { return []; }
+    }
+
+    function doRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("regPass").value;
+      const users = getUsers();
+
+      if (users.some((u) => u.email === email)) {
+        showAuthMessage("Este e-mail já está cadastrado neste navegador.", true);
+        return;
+      }
+
+      const user = { name, email, pass };
+      users.push(user);
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      showAuthMessage("Conta criada com sucesso! Entrando...", false);
+      setTimeout(renderView, 400);
+    }
+
+    function doLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      const users = getUsers();
+      const found = users.find((u) => u.email === email && u.pass === pass);
+
+      if (!found) {
+        showAuthMessage("E-mail ou senha inválidos.", true);
+        return;
+      }
+
+      localStorage.setItem(SESSION_KEY, JSON.stringify(found));
+      renderView();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(SESSION_KEY);
+      renderView();
+    }
+
+    function loadApiKeyUI() {
+      const savedKey = localStorage.getItem(API_KEY_STORAGE) || "";
+      document.getElementById("apiKeyInput").value = savedKey;
+      const status = document.getElementById("apiStatusText");
+      status.textContent = savedKey
+        ? "Status da API: Chave salva localmente neste navegador."
+        : "Status da API: Nenhuma chave salva (usando regra local da Lei 8.245/91).";
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      if (!key) { clearApiKey(); return; }
+      localStorage.setItem(API_KEY_STORAGE, key);
+      loadApiKeyUI();
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(API_KEY_STORAGE);
+      loadApiKeyUI();
+    }
+
+    // --- LEITURA DE ARQUIVOS (PDF, WORD, EXCEL) ---
+    async function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const status = document.getElementById("fileLoadingStatus");
+      const badge = document.getElementById("fileNameBadge");
+      const textarea = document.getElementById("contractInput");
+
+      status.classList.remove("hidden");
+      badge.textContent = `Arquivo: ${file.name}`;
+      textarea.value = "";
+
+      try {
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (ext === 'pdf') {
+          await readPDFFile(file, textarea);
+        } else if (ext === 'docx') {
+          await readWordFile(file, textarea);
+        } else if (ext === 'xlsx' || ext === 'xls') {
+          await readExcelFile(file, textarea);
+        } else {
+          alert('Formato de arquivo não suportado. Escolha PDF, DOCX ou XLSX.');
+        }
+      } catch (err) {
+        alert('Erro ao ler o arquivo: ' + err.message);
+      } finally {
+        status.classList.add("hidden");
+      }
+    }
+
+    async function readPDFFile(file, textarea) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join(" ");
+        fullText += `--- PÁGINA ${i} ---\n` + pageText + "\n\n";
+      }
+      textarea.value = fullText.trim();
+    }
+
+    async function readWordFile(file, textarea) {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      textarea.value = result.value.trim();
+    }
+
+    async function readExcelFile(file, textarea) {
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      let fullText = "";
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        const csv = XLSX.utils.sheet_to_csv(sheet);
+        if (csv.trim()) {
+          fullText += `--- ABA: ${sheetName} ---\n` + csv + "\n\n";
+        }
+      });
+      textarea.value = fullText.trim();
+    }
+
+    function clearExtractedText() {
+      document.getElementById("contractInput").value = "";
+      document.getElementById("fileNameBadge").textContent = "Nenhum arquivo carregado";
+      document.getElementById("contractFileInput").value = "";
+      document.getElementById("analysisBox").classList.add("hidden");
+    }
+
+    function extractSnippet(text, keywords, fallback) {
+      const sentences = text.split(/(?<=[.!?;\n])\s+/);
+      const match = sentences.find(s => keywords.some(k => s.toLowerCase().includes(k)));
+      return match ? match.trim().slice(0, 220) : fallback;
+    }
+
+    function analyzeContract() {
+      const text = document.getElementById("contractInput").value.trim();
+      const box = document.getElementById("analysisBox");
+      if (!text) {
+        box.classList.remove("hidden");
+        box.innerHTML = "<strong>Atenção:</strong> Envie um arquivo de contrato (PDF, Word ou Excel) antes de analisar.";
+        return;
+      }
+
+      const lower = text.toLowerCase();
+
+      // 1. Tipo de garantia
+      const guarantees = [];
+      if (lower.includes("caução") || lower.includes("caucao")) guarantees.push("Caução");
+      if (lower.includes("fiador") || lower.includes("fiança") || lower.includes("fianca")) guarantees.push("Fiador / Fiança");
+      if (lower.includes("seguro fiança") || lower.includes("seguro fianca")) guarantees.push("Seguro-fiança");
+      if (lower.includes("cessão fiduciária") || lower.includes("cessao fiduciaria")) guarantees.push("Cessão fiduciária");
+      const garantiaResumo = guarantees.length
+        ? `${guarantees.join(" + ")} — ${extractSnippet(text, ["caução", "caucao", "fiador", "fiança", "fianca", "garantia"], "Cláusula de garantia identificada.")}`
+        : "Não identificada de forma explícita no texto (verificar cláusula de garantias da Lei 8.245/91, art. 37).";
+
+      // 2. Multa contratual
+      const multaContratualResumo = extractSnippet(
+        text,
+        ["multa", "mora", "atraso", "penalidade", "juros"],
+        "Nenhuma cláusula específica de multa moratória/contratual destacada no trecho."
+      );
+
+      // 3. Multa por rescisão antecipada
+      const rescisaoResumo = extractSnippet(
+        text,
+        ["rescisão", "rescisao", "antecipada", "denúncia", "denuncia", "desocupação", "desocupacao"],
+        "Nenhuma cláusula específica de rescisão antecipada destacada no trecho."
+      );
+
+      // 4. Prazo de contrato
+      const prazoMatch = text.match(/\b(\d+\s*(?:meses|mês|mes|anos|ano|dias|dia))\b/i);
+      const prazoResumo = prazoMatch
+        ? `${prazoMatch[0]} — ${extractSnippet(text, ["prazo", "vigência", "vigencia", "meses", "anos"], "Prazo identificado.")}`
+        : extractSnippet(text, ["prazo", "duração", "duracao"], "Prazo não localizado explicitamente no texto.");
+
+      // 5. Data de vigência
+      const datesFound = text.match(/\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\b/g);
+      const vigenciaResumo = datesFound && datesFound.length
+        ? `Datas localizadas: ${datesFound.slice(0, 4).join(" | ")} — ${extractSnippet(text, ["vigência", "vigencia", "início", "inicio", "término", "termino"], "Datas encontradas no documento.")}`
+        : extractSnippet(text, ["vigência", "vigencia", "início", "inicio"], "Data de vigência não localizada explicitamente no texto.");
+
+      // 6. Reparos
+      const reparosResumo = extractSnippet(
+        text,
+        ["reparo", "reparos", "manutenção", "manutencao", "conservação", "conservacao", "vistoria", "benfeitoria"],
+        "Nenhuma cláusula de reparos ou manutenção localizada explicitamente no texto."
+      );
+
+      // 7. Valores abusivos (comparativo com a Lei do Inquilinato - Lei nº 8.245/91)
+      const abusivos = [];
+      if (guarantees.length > 1) {
+        abusivos.push("Cumulação de garantias locatícias: a Lei 8.245/91 (art. 37, parágrafo único) proíbe exigir mais de uma modalidade de garantia no mesmo contrato.");
+      }
+      if (lower.includes("caução") || lower.includes("caucao")) {
+        abusivos.push("Caução em dinheiro: pela Lei 8.245/91 (art. 38, § 2º), quando em dinheiro, não pode exceder o equivalente a 3 meses de aluguel e deve ficar em caderneta de poupança.");
+      }
+      if (lower.includes("multa") || lower.includes("rescis")) {
+        abusivos.push("Multa rescisória: pela Lei 8.245/91 (art. 4º), deve ser proporcional ao tempo restante do contrato (e o locatário fica isento se a devolução decorrer de transferência de local de trabalho determinada pelo empregador, com aviso de 30 dias).");
+      }
+      if (lower.includes("reparo") || lower.includes("manutenção") || lower.includes("manutencao") || lower.includes("estrutural") || lower.includes("vício") || lower.includes("vicio")) {
+        abusivos.push("Reparos e vícios anteriores à locação: pela Lei 8.245/91 (art. 22, I e III), cabe ao locador responder pelos vícios ou defeitos anteriores à locação e obras estruturais/necessárias.");
+      }
+      if (abusivos.length === 0) {
+        abusivos.push("Sem indício automático de abusividade nas palavras-chave verificadas; conferir proporção da multa (art. 4º), garantia única (art. 37) e repartição de encargos/reparos (arts. 22 e 23 da Lei 8.245/91).");
+      }
+
+      const apiKey = localStorage.getItem(API_KEY_STORAGE) || "";
+
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div class="font-bold text-sm border-b border-blue-200 dark:border-blue-800 pb-2">
+          Retorno da Análise (${apiKey ? "Chave de API salva" : "Análise local — Lei nº 8.245/91"})
+        </div>
+        <div class="space-y-2">
+          <div><span class="font-bold">1. Tipo de garantia:</span> ${garantiaResumo}</div>
+          <div><span class="font-bold">2. Multa contratual:</span> ${multaContratualResumo}</div>
+          <div><span class="font-bold">3. Multa por rescisão antecipada:</span> ${rescisaoResumo}</div>
+          <div><span class="font-bold">4. Prazo de contrato:</span> ${prazoResumo}</div>
+          <div><span class="font-bold">5. Data de vigência:</span> ${vigenciaResumo}</div>
+          <div><span class="font-bold">6. Reparos:</span> ${reparosResumo}</div>
+          <div>
+            <span class="font-bold">7. Valores abusivos (comparativo com a Lei do Inquilinato):</span>
+            <ul class="list-disc pl-5 mt-1 space-y-1">
+              ${abusivos.map(item => `<li>${item}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderView() {
+      const session = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      const authView = document.getElementById("authView");
+      const appView = document.getElementById("appView");
+      const userBox = document.getElementById("userHeaderBox");
+
+      if (session) {
+        authView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        userBox.classList.remove("hidden");
+        userBox.classList.add("flex");
+        document.getElementById("headerUserName").textContent = session.name;
+        document.getElementById("headerUserEmail").textContent = session.email;
+        loadApiKeyUI();
+      } else {
+        authView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        userBox.classList.add("hidden");
+        userBox.classList.remove("flex");
+      }
+    }
+
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    renderView();
+  </script>
+</body>
+</html>
