@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>MAPS imóveis v2.2.1</title>
+  <title>MAPS imóveis v2.3.0</title>
 
   <script>
     (function () {
@@ -74,7 +74,6 @@
         <button id="tabLogin" type="button" class="py-2 rounded-lg text-xs font-bold">Entrar</button>
         <button id="tabRegister" type="button" class="py-2 rounded-lg text-xs font-bold">Criar Conta</button>
       </div>
-
       <form id="loginForm" class="space-y-3">
         <div>
           <label for="loginEmail" class="block text-xs font-semibold mb-1">E-mail</label>
@@ -86,7 +85,6 @@
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">Entrar</button>
       </form>
-
       <form id="registerForm" class="space-y-3 hidden">
         <div>
           <label for="regName" class="block text-xs font-semibold mb-1">Nome completo</label>
@@ -102,21 +100,19 @@
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">Criar Conta</button>
       </form>
-
       <div id="authMessage" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold" role="alert"></div>
     </div>
   </main>
 
   <main id="appView" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
-    <nav class="no-print flex gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5">
-      <button id="navAnalise" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold">
-        <i class="fa-solid fa-magnifying-glass mr-1"></i> Análise de Contrato
-      </button>
-      <button id="navCalc" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold">
-        <i class="fa-solid fa-calculator mr-1"></i> Calculadoras
-      </button>
+    <nav class="no-print grid grid-cols-2 sm:grid-cols-4 gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5">
+      <button id="navAnalise" type="button" class="py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-magnifying-glass mr-1"></i> Análise</button>
+      <button id="navCalc" type="button" class="py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-calculator mr-1"></i> Calculadoras</button>
+      <button id="navCompare" type="button" class="py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-code-compare mr-1"></i> Comparar</button>
+      <button id="navHist" type="button" class="py-2 rounded-xl text-xs font-bold"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Histórico</button>
     </nav>
 
+    <!-- ===== ANÁLISE ===== -->
     <div id="viewAnalise" class="space-y-4">
       <div class="no-print p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
         <strong>Aviso:</strong> esta ferramenta é um apoio de triagem e <strong>não substitui parecer de advogado</strong>.
@@ -142,7 +138,6 @@
           <h2 class="text-base font-bold">Upload do Contrato (PDF, Word ou Excel)</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tamanho máximo: 15 MB. Você também pode colar o texto abaixo.</p>
         </div>
-
         <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center no-print">
           <input type="file" id="contractFileInput" accept=".pdf,.docx,.xlsx,.xls" class="hidden" />
           <label for="contractFileInput" class="cursor-pointer flex flex-col items-center gap-2">
@@ -151,12 +146,10 @@
             <span class="text-[11px] text-slate-500">PDF, DOCX (Word), XLSX/XLS (Excel)</span>
           </label>
         </div>
-
         <div id="statusBox" class="hidden p-3 rounded-xl text-xs font-semibold no-print" role="status"></div>
         <div id="fileLoadingStatus" class="hidden text-xs font-semibold text-blue-600 items-center gap-2 no-print">
           <i class="fa-solid fa-circle-notch fa-spin"></i> Extraindo texto do arquivo...
         </div>
-
         <div class="no-print">
           <div class="flex justify-between items-center mb-1 gap-2">
             <label for="contractInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Texto do Contrato</label>
@@ -165,14 +158,10 @@
           <textarea id="contractInput" rows="8" placeholder="O texto aparecerá aqui, ou cole manualmente..." class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
           <p id="charCount" class="text-[11px] text-slate-500 mt-1"></p>
         </div>
-
         <div class="flex flex-wrap gap-2 no-print">
-          <button id="analyzeBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">
-            <i class="fa-solid fa-magnifying-glass mr-1"></i> Analisar Contrato
-          </button>
+          <button id="analyzeBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold"><i class="fa-solid fa-magnifying-glass mr-1"></i> Analisar Contrato</button>
           <button id="clearBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Limpar</button>
         </div>
-
         <div id="printArea">
           <div class="print-only">
             <h2>MAPS imóveis — Relatório de análise contratual</h2>
@@ -184,14 +173,13 @@
       </section>
     </div>
 
+    <!-- ===== CALCULADORAS ===== -->
     <div id="viewCalc" class="hidden space-y-4">
       <div class="p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200">
-        <strong>Aviso:</strong> as contas são estimativas para orientar a negociação. Confira os valores com o contrato e a imobiliária. Não substitui parecer de advogado.
+        <strong>Aviso:</strong> as contas são estimativas para orientar a negociação. Confira com o contrato e a imobiliária.
       </div>
-
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <h2 class="text-base font-bold">Calculadora de reajuste</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Informe o percentual acumulado do índice no período. Consulte o valor oficial antes de calcular.</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="rValor" class="block text-xs font-semibold mb-1">Aluguel atual (R$)</label>
@@ -211,9 +199,8 @@
             <button id="calcReajusteBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Calcular reajuste</button>
           </div>
         </div>
-        <div id="resReajuste" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
+        <div id="resReajuste" class="hidden text-sm space-y-1 p-3.5 rounded-xl"></div>
       </section>
-
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <h2 class="text-base font-bold">Simulação de multa rescisória proporcional</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400">Pelo art. 4º da Lei 8.245/91, a multa é proporcional ao tempo que faltava para o término. Usa dias corridos.</p>
@@ -238,37 +225,67 @@
             <button id="calcMultaBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simular multa</button>
           </div>
         </div>
-        <div id="resMulta" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
+        <div id="resMulta" class="hidden text-sm space-y-1 p-3.5 rounded-xl"></div>
       </section>
+    </div>
 
-      <div id="erroCalc" class="hidden p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" role="alert"></div>
+    <!-- ===== COMPARAR VERSÕES ===== -->
+    <div id="viewCompare" class="hidden space-y-4">
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <h2 class="text-base font-bold">Comparar duas versões do contrato</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Cole a versão original e a versão revisada. O app mostra as frases removidas e acrescentadas. A comparação é textual, sem IA.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cmpA" class="block text-xs font-bold uppercase text-slate-500 mb-1">Versão original</label>
+            <textarea id="cmpA" rows="8" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+          </div>
+          <div>
+            <label for="cmpB" class="block text-xs font-bold uppercase text-slate-500 mb-1">Versão revisada</label>
+            <textarea id="cmpB" rows="8" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+          </div>
+        </div>
+        <button id="cmpBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Comparar</button>
+        <div id="cmpResult" class="hidden space-y-3 text-xs"></div>
+      </section>
+    </div>
+
+    <!-- ===== HISTÓRICO ===== -->
+    <div id="viewHist" class="hidden space-y-4">
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex justify-between items-center gap-2">
+          <h2 class="text-base font-bold">Histórico de análises</h2>
+          <button id="histClearBtn" type="button" class="px-3 py-1.5 rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold">Apagar tudo</button>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Guarda apenas data, status e resumo. O texto do contrato não é salvo.</p>
+        <div id="histList" class="space-y-2 text-xs"></div>
+      </section>
     </div>
   </main>
 
   <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 no-print">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.2.1</span>
+    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.3.0</span>
   </footer>
 
 <script>
 (() => {
   "use strict";
 
-  // ---------- 1. Ligação de eventos (primeiro, para os botões sempre responderem) ----------
-  // Qualquer erro de inicialização aparece na tela, em vez de recarregar a página.
+  // ---------- Erros visíveis ----------
   function showFatal(msg) {
     const box = document.getElementById("fatalError");
     if (box) { box.textContent = "Erro: " + msg; box.classList.remove("hidden"); }
   }
   window.addEventListener("error", (e) => showFatal(e.message));
-  window.addEventListener("unhandledrejection", (e) => showFatal(String(e.reason && e.reason.message || e.reason)));
+  window.addEventListener("unhandledrejection", (e) => showFatal(String((e.reason && e.reason.message) || e.reason)));
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = "2.2.1";
+  const APP_VERSION = "2.3.0";
   const GEMINI_MODEL = "gemini-2.5-flash";
   const GEMINI_TIMEOUT_MS = 60000;
   const MAX_FILE_BYTES = 15 * 1024 * 1024;
   const SCANNED_PDF_MIN_CHARS = 80;
   const PBKDF2_ITERATIONS = 310000;
+  const HIST_MAX = 50;
   const KEYS = {
     users: "maps_imoveis_users_v2",
     legacyUsers: "maps_imoveis_users_v170",
@@ -276,9 +293,11 @@
     session: "maps_imoveis_session_v2",
     apiKey: "maps_imoveis_api_key_v2",
     theme: "maps_imoveis_theme_v2",
+    history: "maps_imoveis_hist_v2",
+    marks: "maps_imoveis_marks_v2",
   };
 
-  // ---------- 2. Utilitários ----------
+  // ---------- Utilitários ----------
   function escapeHtml(v) {
     return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
@@ -300,8 +319,9 @@
     return text.split(/(?<=[.!?;])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
   }
   const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-  // ---------- 3. Mensagens ----------
+  // ---------- Mensagens ----------
   function showStatus(message, type = "info") {
     const styles = {
       info: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
@@ -321,7 +341,7 @@
     box.textContent = message;
   }
 
-  // ---------- 4. Tema e navegação ----------
+  // ---------- Tema e navegação ----------
   function applyTheme(theme) {
     const isDark = theme === "dark";
     document.documentElement.classList.toggle("dark", isDark);
@@ -337,17 +357,19 @@
     $("tabRegister").className = `py-2 rounded-lg text-xs font-bold ${!isLogin ? "bg-white dark:bg-slate-900 shadow" : "text-slate-500 dark:text-slate-400"}`;
     $("authMessage").classList.add("hidden");
   }
+  const VIEWS = { analise: "viewAnalise", calc: "viewCalc", compare: "viewCompare", hist: "viewHist" };
   function setMainTab(tab) {
-    const isAnalise = tab === "analise";
-    $("viewAnalise").classList.toggle("hidden", !isAnalise);
-    $("viewCalc").classList.toggle("hidden", isAnalise);
-    const on = "flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow";
-    const off = "flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400";
-    $("navAnalise").className = isAnalise ? on : off;
-    $("navCalc").className = isAnalise ? off : on;
+    Object.entries(VIEWS).forEach(([k, id]) => $(id).classList.toggle("hidden", k !== tab));
+    const on = "py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow";
+    const off = "py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400";
+    $("navAnalise").className = tab === "analise" ? on : off;
+    $("navCalc").className = tab === "calc" ? on : off;
+    $("navCompare").className = tab === "compare" ? on : off;
+    $("navHist").className = tab === "hist" ? on : off;
+    if (tab === "hist") renderHistory();
   }
 
-  // ---------- 5. Autenticação (PBKDF2, sem backend) ----------
+  // ---------- Autenticação (PBKDF2, sem backend) ----------
   async function hashPassword(password, saltB64) {
     const enc = new TextEncoder();
     const salt = saltB64
@@ -382,18 +404,12 @@
     const name = $("regName").value.trim();
     const email = $("regEmail").value.trim().toLowerCase();
     const pass = $("regPass").value;
-    if (!name || !email || pass.length < 6) {
-      return showAuthMessage("Preencha todos os campos. A senha deve ter ao menos 6 caracteres.");
-    }
+    if (!name || !email || pass.length < 6) return showAuthMessage("Preencha todos os campos. A senha deve ter ao menos 6 caracteres.");
     const users = getUsers();
-    if (users.some((u) => u.email === email)) {
-      return showAuthMessage("Este e-mail já está cadastrado neste navegador. Use a aba Entrar.");
-    }
+    if (users.some((u) => u.email === email)) return showAuthMessage("Este e-mail já está cadastrado neste navegador. Use a aba Entrar.");
     const { salt, hash } = await hashPassword(pass, null);
     users.push({ name, email, salt, hash });
-    if (!saveUsers(users)) {
-      return showAuthMessage("Não foi possível salvar a conta. Verifique se o armazenamento do navegador está ativo.");
-    }
+    if (!saveUsers(users)) return showAuthMessage("Não foi possível salvar a conta. Verifique o armazenamento do navegador.");
     session.set(KEYS.session, JSON.stringify({ name, email }));
     renderView();
   }
@@ -410,11 +426,12 @@
     renderView();
   }
 
-  // ---------- 6. Calculadoras ----------
+  // ---------- Calculadoras ----------
   function calcReajusteUI() {
     const valor = parseFloat($("rValor").value);
     const pct = parseFloat($("rPercent").value);
     const box = $("resReajuste");
+    box.classList.remove("hidden");
     if (!(valor >= 0) || Number.isNaN(pct)) {
       box.className = "text-sm p-3.5 rounded-xl bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300";
       box.textContent = "Informe o valor do aluguel e o percentual.";
@@ -430,6 +447,7 @@
 
   function calcMultaUI() {
     const box = $("resMulta");
+    box.classList.remove("hidden");
     const showErr = (msg) => {
       box.className = "text-sm p-3.5 rounded-xl bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300";
       box.textContent = msg;
@@ -451,13 +469,11 @@
       <div class="text-xs text-slate-500 dark:text-slate-400">Confira no contrato se a multa é fixada em valor ou em aluguéis.</div>`;
   }
 
-  // ---------- 7. Chave de API ----------
+  // ---------- Chave de API ----------
   function loadApiKeyUI() {
     const saved = session.get(KEYS.apiKey) || "";
     $("apiKeyInput").value = saved;
-    $("apiStatusText").textContent = saved
-      ? "Chave salva nesta sessão. A análise usará a IA."
-      : "Nenhuma chave salva: será usada a análise local.";
+    $("apiStatusText").textContent = saved ? "Chave salva nesta sessão. A análise usará a IA." : "Nenhuma chave salva: será usada a análise local.";
   }
   function saveApiKey() {
     const key = $("apiKeyInput").value.trim();
@@ -468,7 +484,7 @@
   }
   function clearApiKey() { session.remove(KEYS.apiKey); loadApiKeyUI(); }
 
-  // ---------- 8. Leitura de arquivos ----------
+  // ---------- Leitura de arquivos ----------
   async function readPdf(file) {
     const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
     let out = "", totalChars = 0;
@@ -520,7 +536,6 @@
     const reader = { pdf: readPdf, docx: readWord, xlsx: readExcel, xls: readExcel }[ext];
     if (!reader) { showStatus("Formato não suportado. Escolha PDF, DOCX ou XLSX.", "error"); input.value = ""; return; }
     if (file.size > MAX_FILE_BYTES) { showStatus("Arquivo acima de 15 MB.", "error"); input.value = ""; return; }
-
     $("fileLoadingStatus").classList.remove("hidden");
     $("fileLoadingStatus").classList.add("flex");
     $("fileNameBadge").textContent = `Arquivo: ${file.name}`;
@@ -548,7 +563,7 @@
     updateCharCount();
   }
 
-  // ---------- 9. Análise (IA ou local) ----------
+  // ---------- Análise (IA ou local) ----------
   const SYSTEM_PROMPT = `Você é um assistente de triagem de contratos de locação (Lei 8.245/1991). Você NÃO substitui um advogado.
 Responda SOMENTE com JSON válido no formato: parecer_executivo {status, resumo, principais_alertas[]}, checklist_corporativo {multa_rescisoria_proporcional, clausula_transferencia_empregador, divisao_despesas_condominiais, prazo_contestacao_vistoria_dias}, indice_reajuste {indice_principal, clausula_referencia, periodicidade, outros_indices_citados[], observacao}, analise_detalhada[] {categoria, severidade, clausula_referencia, texto_original, diagnostico, sugestao_redacao}.
 Status: APROVAR, AJUSTAR_ANTES_DE_ASSINAR, REPROVAR ou REVISAR_MANUALMENTE. Severidade: CRÍTICO, ATENÇÃO ou INFORMATIVO.
@@ -749,7 +764,57 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     };
   }
 
-  // ---------- 10. Renderização ----------
+  // ---------- Comparação de versões (sem IA) ----------
+  function compareVersions() {
+    const a = splitSentences($("cmpA").value);
+    const b = splitSentences($("cmpB").value);
+    const box = $("cmpResult");
+    box.classList.remove("hidden");
+    if (!a.length || !b.length) {
+      box.innerHTML = `<div class="p-3 rounded-xl bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300">Cole o texto das duas versões.</div>`;
+      return;
+    }
+    const setA = new Set(a.map(normalizeText));
+    const setB = new Set(b.map(normalizeText));
+    const removidas = a.filter((s) => !setB.has(normalizeText(s)));
+    const acrescentadas = b.filter((s) => !setA.has(normalizeText(s)));
+    const item = (s, cls) => `<div class="p-2.5 rounded-lg ${cls} whitespace-pre-wrap">${escapeHtml(s)}</div>`;
+    box.innerHTML = `
+      <div class="font-bold">Resumo: ${removidas.length} trecho(s) removido(s), ${acrescentadas.length} acrescentado(s).</div>
+      <h3 class="font-bold text-red-700 dark:text-red-300">Removido na versão revisada</h3>
+      ${removidas.map((s) => item(s, "bg-red-50 dark:bg-red-950/50 text-red-900 dark:text-red-200")).join("") || "<p>Nada removido.</p>"}
+      <h3 class="font-bold text-emerald-700 dark:text-emerald-300">Acrescentado na versão revisada</h3>
+      ${acrescentadas.map((s) => item(s, "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200")).join("") || "<p>Nada acrescentado.</p>"}
+      <p class="text-[11px] text-slate-500">A comparação é por frases, e trechos reescritos aparecem como removidos e acrescentados. Confira o texto original.</p>`;
+  }
+
+  // ---------- Histórico (só data, status e resumo) ----------
+  function getHistory() { return parseJsonSafe(local.get(KEYS.history), []); }
+  function addHistory(status, resumo, fonte) {
+    const list = getHistory();
+    list.unshift({ id: uid(), data: new Date().toISOString(), status, resumo: String(resumo || "").slice(0, 300), fonte });
+    local.set(KEYS.history, JSON.stringify(list.slice(0, HIST_MAX)));
+  }
+  function renderHistory() {
+    const list = getHistory();
+    const box = $("histList");
+    if (!list.length) { box.innerHTML = `<p class="text-slate-500">Nenhuma análise salva ainda.</p>`; return; }
+    box.innerHTML = list.map((h) => `
+      <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 space-y-1">
+        <div class="flex justify-between gap-2 flex-wrap">
+          <strong>${escapeHtml(new Date(h.data).toLocaleString("pt-BR"))}</strong>
+          <span>${escapeHtml(h.fonte)} · ${escapeHtml(h.status)}</span>
+        </div>
+        <div>${escapeHtml(h.resumo)}</div>
+      </div>`).join("");
+  }
+  function clearHistory() {
+    if (!confirm("Apagar todo o histórico deste navegador?")) return;
+    local.remove(KEYS.history);
+    renderHistory();
+  }
+
+  // ---------- Renderização do relatório ----------
   let currentSuggestions = [];
   const yn = (v, y = "✅ Sim", n = "❌ Não") => (v === true ? y : v === false ? n : "⚠️ Não localizado");
 
@@ -782,7 +847,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     const [stLabel, stCls] = STATUS[parecer.status] || STATUS.REVISAR_MANUALMENTE;
     currentSuggestions = [];
 
-    const cards = analises.map((item) => {
+    const cards = analises.map((item, idx) => {
       const badge = item.severidade === "CRÍTICO" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
         : item.severidade === "ATENÇÃO" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
         : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300";
@@ -790,13 +855,19 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       if (item.sugestao_redacao) {
         const i = currentSuggestions.push(String(item.sugestao_redacao)) - 1;
         sug = `<div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
-          <div class="flex justify-between items-center gap-2">
+          <div class="flex justify-between items-center gap-2 flex-wrap">
             <span class="font-bold text-emerald-600 dark:text-emerald-400 text-xs">💡 Sugestão para minuta / e-mail</span>
-            <button type="button" data-copy-idx="${i}" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
+            <div class="no-print flex gap-1.5">
+              <button type="button" data-copy-idx="${i}" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
+              <button type="button" data-msg-idx="${i}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Gerar mensagem</button>
+            </div>
           </div>
-          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words">${escapeHtml(item.sugestao_redacao)}</pre></div>`;
+          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words">${escapeHtml(item.sugestao_redacao)}</pre>
+          <div id="msg-${i}" class="hidden"></div></div>`;
       }
-      return `<div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+      const key = `${escapeHtml(item.clausula_referencia)}|${escapeHtml(item.categoria)}`;
+      const mark = getMark(item.clausula_referencia, item.categoria);
+      return `<div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2" data-card-key="${key}">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge}">${escapeHtml(item.severidade)}</span>
           <span class="font-bold text-xs">${escapeHtml(item.clausula_referencia)}</span>
@@ -804,7 +875,14 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
         </div>
         <blockquote class="italic border-l-2 border-blue-500 pl-3">“${escapeHtml(item.texto_original)}”</blockquote>
         <div class="text-xs"><strong>Diagnóstico:</strong> ${escapeHtml(item.diagnostico)}</div>
-        ${sug}</div>`;
+        ${sug}
+        <div class="no-print border-t border-slate-200 dark:border-slate-800 pt-2 space-y-2">
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            ${["Aceita", "Negociar", "Resolvida"].map((s) => `<button type="button" data-mark="${s}" data-ref="${escapeHtml(item.clausula_referencia)}" data-cat="${escapeHtml(item.categoria)}" class="px-2.5 py-1 rounded-lg border font-semibold ${mark.status === s ? "bg-blue-600 text-white border-blue-600" : "border-slate-300 dark:border-slate-700"}">${s}</button>`).join("")}
+          </div>
+          <textarea data-note-ref="${escapeHtml(item.clausula_referencia)}" data-note-cat="${escapeHtml(item.categoria)}" rows="2" placeholder="Anotação (opcional)" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">${escapeHtml(mark.note)}</textarea>
+        </div>
+      </div>`;
     }).join("");
 
     $("analysisBox").innerHTML = `
@@ -831,8 +909,35 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       <div class="space-y-3 pt-2"><h3 class="text-xs font-bold uppercase text-slate-500">🔍 Análise Detalhada</h3>${cards || "<p>Nenhuma cláusula analisada.</p>"}</div>
       <p class="text-[11px] text-slate-500 border-t border-slate-200 dark:border-slate-800 pt-3">Triagem automatizada. Não substitui parecer de advogado.</p>`;
     $("analysisBox").classList.remove("hidden");
+
+    const resumo = parecer.resumo || "Análise concluída.";
+    addHistory(parecer.status || "REVISAR_MANUALMENTE", resumo, sourceLabel.startsWith("Análise por IA") ? "IA" : "Local");
   }
 
+  // ---------- Marcação de cláusulas (localStorage, chave = cláusula + categoria) ----------
+  function markKey(ref, cat) { return `${ref}|${cat}`; }
+  function getMarks() { return parseJsonSafe(local.get(KEYS.marks), {}); }
+  function getMark(ref, cat) {
+    const m = getMarks()[markKey(ref, cat)] || {};
+    return { status: m.status || "", note: m.note || "" };
+  }
+  function setMark(ref, cat, patch) {
+    const all = getMarks();
+    const k = markKey(ref, cat);
+    all[k] = { ...(all[k] || {}), ...patch };
+    local.set(KEYS.marks, JSON.stringify(all));
+  }
+
+  // ---------- Gerador de mensagens (sem IA) ----------
+  function buildMessage(suggestion, ref, canal) {
+    const saud = canal === "email" ? "Olá, tudo bem?" : "Oi, tudo bem?";
+    const corpo = `Estou revisando a minuta do contrato e gostaria de tratar da ${ref ? `cláusula "${ref}"` : "seguinte cláusula"}:`;
+    const pedido = `\n\n${suggestion}\n\nPodemos ajustar esse ponto? Obrigado.`;
+    const assinatura = canal === "email" ? "\n\nAtenciosamente," : "";
+    return `${saud} ${corpo}${pedido}${assinatura}`;
+  }
+
+  // ---------- Copiar ----------
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch {
       const ta = document.createElement("textarea");
@@ -843,6 +948,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     }
   }
 
+  // ---------- Ação principal ----------
   async function analyzeContract() {
     const text = $("contractInput").value.trim();
     if (!text) return showStatus("Envie um arquivo ou cole o texto do contrato antes de analisar.", "warn");
@@ -868,7 +974,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     }
   }
 
-  // ---------- 11. Tela ----------
+  // ---------- Tela ----------
   function renderView() {
     const user = parseJsonSafe(session.get(KEYS.session), null);
     const loggedIn = !!(user && user.email);
@@ -884,7 +990,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     }
   }
 
-  // ---------- 12. Inicialização ----------
+  // ---------- Inicialização ----------
   function bind(id, evt, fn) { const el = $(id); if (el) el.addEventListener(evt, fn); }
   function bindEvents() {
     bind("themeToggleBtn", "click", () => applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark"));
@@ -895,6 +1001,8 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     bind("logoutBtn", "click", () => { session.remove(KEYS.session); renderView(); });
     bind("navAnalise", "click", () => setMainTab("analise"));
     bind("navCalc", "click", () => setMainTab("calc"));
+    bind("navCompare", "click", () => setMainTab("compare"));
+    bind("navHist", "click", () => setMainTab("hist"));
     bind("saveApiBtn", "click", saveApiKey);
     bind("clearApiBtn", "click", clearApiKey);
     bind("contractFileInput", "change", handleFileUpload);
@@ -903,6 +1011,9 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     bind("clearBtn", "click", clearAll);
     bind("calcReajusteBtn", "click", calcReajusteUI);
     bind("calcMultaBtn", "click", calcMultaUI);
+    bind("cmpBtn", "click", compareVersions);
+    bind("histClearBtn", "click", clearHistory);
+
     bind("analysisBox", "click", async (e) => {
       const copy = e.target.closest("[data-copy-idx]");
       if (copy) {
@@ -911,10 +1022,55 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
         setTimeout(() => (copy.textContent = "Copiar"), 2000);
         return;
       }
+      const msgBtn = e.target.closest("[data-msg-idx]");
+      if (msgBtn) {
+        const i = Number(msgBtn.dataset.msgIdx);
+        const card = msgBtn.closest("[data-card-key]");
+        const ref = card ? card.querySelector("[data-mark]")?.dataset.ref : "";
+        const box = $(`msg-${i}`);
+        const texto = buildMessage(currentSuggestions[i] ?? "", ref, "email");
+        const wa = buildMessage(currentSuggestions[i] ?? "", ref, "whatsapp");
+        box.className = "space-y-1.5";
+        box.innerHTML = `
+          <div class="text-[11px] font-bold text-slate-500">E-mail</div>
+          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${escapeHtml(texto)}</pre>
+          <button type="button" data-copy-raw="email" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar e-mail</button>
+          <div class="text-[11px] font-bold text-slate-500 mt-2">WhatsApp</div>
+          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${escapeHtml(wa)}</pre>
+          <button type="button" data-copy-raw="wa" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar WhatsApp</button>`;
+        box.dataset.emailText = texto;
+        box.dataset.waText = wa;
+        return;
+      }
+      const rawBtn = e.target.closest("[data-copy-raw]");
+      if (rawBtn) {
+        const box = rawBtn.closest("[id^='msg-']");
+        const t = rawBtn.dataset.copyRaw === "email" ? box.dataset.emailText : box.dataset.waText;
+        const ok = await copyText(t || "");
+        rawBtn.textContent = ok ? "Copiado!" : "Falhou";
+        setTimeout(() => (rawBtn.textContent = rawBtn.dataset.copyRaw === "email" ? "Copiar e-mail" : "Copiar WhatsApp"), 2000);
+        return;
+      }
+      const markBtn = e.target.closest("[data-mark]");
+      if (markBtn) {
+        const ref = markBtn.dataset.ref, cat = markBtn.dataset.cat;
+        const status = markBtn.dataset.mark;
+        setMark(ref, cat, { status });
+        markBtn.parentElement.querySelectorAll("[data-mark]").forEach((b) => {
+          const on = b.dataset.mark === status;
+          b.className = `px-2.5 py-1 rounded-lg border font-semibold ${on ? "bg-blue-600 text-white border-blue-600" : "border-slate-300 dark:border-slate-700"}`;
+        });
+        return;
+      }
       if (e.target.closest("#printBtn")) {
         $("printDate").textContent = `Gerado em ${new Date().toLocaleString("pt-BR")} · v${APP_VERSION}`;
         window.print();
       }
+    });
+
+    bind("analysisBox", "change", (e) => {
+      const ta = e.target.closest("textarea[data-note-ref]");
+      if (ta) setMark(ta.dataset.noteRef, ta.dataset.noteCat, { note: ta.value });
     });
   }
 
