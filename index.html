@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAPS imóveis v1.5.0</title>
+  <title>MAPS imóveis v1.6.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: "class" };
@@ -17,11 +17,34 @@
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printArea, #printArea * {
+        visibility: visible;
+      }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        padding: 20px;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- CABEÇALHO -->
-  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="bg-blue-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow">
@@ -53,7 +76,7 @@
   </header>
 
   <!-- TELA DE LOGIN / CADASTRO -->
-  <main id="authView" class="flex-1 flex items-center justify-center p-4">
+  <main id="authView" class="flex-1 flex items-center justify-center p-4 no-print">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg p-6">
       <div class="text-center mb-5">
         <h2 class="text-xl font-bold">Acesso ao Sistema</h2>
@@ -100,7 +123,7 @@
   <!-- PAINEL PRINCIPAL -->
   <main id="appView" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
     <!-- CONFIGURAÇÃO DE API -->
-    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm no-print">
       <div class="flex flex-col sm:flex-row sm:items-end gap-3">
         <div class="flex-1">
           <label for="apiKeyInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
@@ -122,14 +145,14 @@
 
     <!-- UPLOAD E ANÁLISE DE ARQUIVOS -->
     <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-      <div>
+      <div class="no-print">
         <h2 class="text-base font-bold flex items-center gap-2">
           <i class="fa-solid fa-file-arrow-up text-blue-600"></i> Upload do Contrato (PDF, Word ou Excel)
         </h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Selecione o arquivo do contrato para extrair e analisar automaticamente com rastreabilidade de cláusulas e parecer executivo.</p>
       </div>
 
-      <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/50 transition">
+      <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/50 transition no-print">
         <input type="file" id="contractFileInput" accept=".pdf,.docx,.xlsx,.xls" onchange="handleFileUpload(event)" class="hidden" />
         <label for="contractFileInput" class="cursor-pointer flex flex-col items-center gap-2">
           <div class="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl">
@@ -140,11 +163,11 @@
         </label>
       </div>
 
-      <div id="fileLoadingStatus" class="hidden text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-2">
+      <div id="fileLoadingStatus" class="hidden text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-2 no-print">
         <i class="fa-solid fa-circle-notch fa-spin"></i> Extraindo texto do arquivo...
       </div>
 
-      <div>
+      <div class="no-print">
         <div class="flex justify-between items-center mb-1">
           <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Texto Extraído do Contrato</label>
           <span id="fileNameBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Nenhum arquivo carregado</span>
@@ -152,7 +175,7 @@
         <textarea id="contractInput" rows="6" placeholder="O texto extraído do arquivo PDF, Word ou Excel aparecerá aqui automaticamente..." class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
       </div>
 
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2 no-print">
         <button type="button" onclick="analyzeContract()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
           <i class="fa-solid fa-magnifying-glass mr-1"></i> Analisar Contrato
         </button>
@@ -161,26 +184,28 @@
         </button>
       </div>
 
-      <!-- RETORNO ESTRUTURADO DA ANÁLISE -->
-      <div id="analysisBox" class="hidden p-5 rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-xs leading-relaxed space-y-4"></div>
+      <!-- RETORNO ESTRUTURADO DA ANÁLISE / ÁREA IMPRESSA DO RELATÓRIO -->
+      <div id="printArea">
+        <div id="analysisBox" class="hidden p-5 rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-xs leading-relaxed space-y-4"></div>
+      </div>
     </section>
   </main>
 
-  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 dark:text-slate-400">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v1.5.0</span>
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
+    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v1.6.0</span>
   </footer>
 
   <script>
     // --- CHAVES E PROMPT DO SISTEMA PARA A IA ---
-    const USERS_KEY = "maps_imoveis_users_v150";
-    const SESSION_KEY = "maps_imoveis_session_v150";
-    const THEME_KEY = "maps_imoveis_theme_v150";
-    const API_KEY_STORAGE = "maps_imoveis_api_key_v150";
+    const USERS_KEY = "maps_imoveis_users_v160";
+    const SESSION_KEY = "maps_imoveis_session_v160";
+    const THEME_KEY = "maps_imoveis_theme_v160";
+    const API_KEY_STORAGE = "maps_imoveis_api_key_v160";
 
     const SYSTEM_PROMPT_MAPS_IMOVEIS = `
 Você é o especialista jurídico do aplicativo MAPS Imóveis, especializado na Lei do Inquilinato (Lei nº 8.245/1991) e em contratos de locação residencial e corporativa para funcionários.
 
-Sua tarefa é analisar o contrato fornecido e retornar estritamente um JSON válido com a seguinte estrutura (sem textos ou explicações fora do JSON):
+Sua tarefa é analisar o contrato fornecido e retornar estritamente um JSON válido com a seguinte estrutura:
 
 {
   "parecer_executivo": {
@@ -403,7 +428,11 @@ REGRAS DE ANÁLISE:
       });
     }
 
-    // --- ANÁLISE DO CONTRATO (API GEMINI OU REGRA LOCAL DE FALLBACK) ---
+    function downloadPDFReport() {
+      window.print();
+    }
+
+    // --- ANÁLISE DO CONTRATO ---
     async function analyzeContract() {
       const text = document.getElementById("contractInput").value.trim();
       const box = document.getElementById("analysisBox");
@@ -424,11 +453,9 @@ REGRAS DE ANÁLISE:
           return;
         } catch (err) {
           console.error("Erro na API Gemini:", err);
-          // Caso a API falhe, recai na análise local automaticamente
         }
       }
 
-      // Análise local via regex/regras da Lei 8.245/91 caso não haja chave de API
       const localResult = realizarAnaliseLocal(text);
       box.innerHTML = renderizarRelatorioHTML(localResult, "Análise Local (Lei nº 8.245/91)");
     }
@@ -525,7 +552,12 @@ REGRAS DE ANÁLISE:
       let html = `
         <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
           <div class="text-sm font-bold">${statusBadge}</div>
-          <div class="text-[11px] text-slate-500">${fonte}</div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-500">${fonte}</span>
+            <button type="button" onclick="downloadPDFReport()" class="no-print px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-1 shadow">
+              <i class="fa-solid fa-file-pdf"></i> Baixar Relatório PDF
+            </button>
+          </div>
         </div>
 
         <div>
@@ -570,7 +602,7 @@ REGRAS DE ANÁLISE:
                   <div class="bg-slate-50 dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1">
                     <div class="flex justify-between items-center">
                       <span class="font-bold text-emerald-600 dark:text-emerald-400">💡 Sugestão para Minuta/E-mail:</span>
-                      <button type="button" onclick="copyToClipboard('${sugestaoEscapada}')" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
+                      <button type="button" onclick="copyToClipboard('${sugestaoEscapada}')" class="no-print px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
                     </div>
                     <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">${item.sugestao_redacao}</p>
                   </div>
