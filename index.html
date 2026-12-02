@@ -280,4 +280,394 @@ Retorne estritamente um JSON válido com esta estrutura:
       const html = document.documentElement;
       const icon = document.getElementById("themeIcon");
       const label = document.getElementById("themeLabel");
-      if (theme ===
+      if (theme === "dark") {
+        html.classList.add("dark");
+        if (icon) icon.className = "fa-solid fa-sun mr-1";
+        if (label) label.textContent = "Claro";
+      } else {
+        html.classList.remove("dark");
+        if (icon) icon.className = "fa-solid fa-moon mr-1";
+        if (label) label.textContent = "Escuro";
+      }
+      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    }
+
+    function setAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("tabLogin").className = isLogin
+        ? "py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow"
+        : "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400";
+      document.getElementById("tabRegister").className = !isLogin
+        ? "py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow"
+        : "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400";
+      document.getElementById("authMessage").classList.add("hidden");
+    }
+
+    function showAuthMessage(msg, isError = true) {
+      const box = document.getElementById("authMessage");
+      box.classList.remove("hidden");
+      box.className = isError
+        ? "mt-4 p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
+        : "mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
+      box.textContent = msg;
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); } catch (e) { return []; }
+    }
+
+    function doRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("regPass").value;
+      const users = getUsers();
+
+      if (users.some((u) => u.email === email)) {
+        showAuthMessage("Este e-mail já está cadastrado neste navegador.", true);
+        return;
+      }
+
+      const user = { name, email, pass };
+      users.push(user);
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      showAuthMessage("Conta criada! Abrindo painel...", false);
+      setTimeout(renderView, 250);
+    }
+
+    function doLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      const users = getUsers();
+      const found = users.find((u) => u.email === email && u.pass === pass);
+
+      if (!found) {
+        showAuthMessage("E-mail ou senha inválidos.", true);
+        return;
+      }
+
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(found));
+      renderView();
+    }
+
+    function logoutUser() {
+      sessionStorage.removeItem(SESSION_KEY);
+      renderView();
+    }
+
+    function setActiveNav(tab) {
+      const isAnalise = tab === "analise";
+      document.getElementById("viewAnalise").classList.toggle("hidden", !isAnalise);
+      document.getElementById("viewCalc").classList.toggle("hidden", isAnalise);
+      document.getElementById("navAnalise").className = isAnalise
+        ? "flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
+        : "flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300";
+      document.getElementById("navCalc").className = !isAnalise
+        ? "flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
+        : "flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300";
+    }
+
+    function loadApiKeyUI() {
+      const saved = sessionStorage.getItem(API_KEY_SESSION) || "";
+      document.getElementById("apiKeyInput").value = saved;
+      document.getElementById("apiStatusText").textContent = saved
+        ? "Chave salva apenas nesta aba/sessão do navegador."
+        : "Nenhuma chave salva: será usada a análise local.";
+    }
+
+    function updateCharCount() {
+      const len = (document.getElementById("contractInput").value || "").length;
+      document.getElementById("charCount").textContent = `${len} caracteres`;
+    }
+
+    async function handleFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (file.size > MAX_FILE_BYTES) {
+        showStatus("Arquivo maior que 15 MB.", true);
+        return;
+      }
+
+      const loading = document.getElementById("fileLoadingStatus");
+      const badge = document.getElementById("fileNameBadge");
+      const textarea = document.getElementById("contractInput");
+      loading.classList.remove("hidden");
+      loading.classList.add("flex");
+      badge.textContent = file.name;
+
+      try {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        if (ext === "pdf") {
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          let full = "";
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            full += `--- PÁGINA ${p} ---\n` + tc.items.map((i) => i.str).join(" ") + "\n\n";
+          }
+          textarea.value = full.trim();
+        } else if (ext === "docx") {
+          const buf = await file.arrayBuffer();
+          const res = await mammoth.extractRawText({ arrayBuffer: buf });
+          textarea.value = (res.value || "").trim();
+        } else if (ext === "xlsx" || ext === "xls") {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: "array" });
+          let full = "";
+          wb.SheetNames.forEach((name) => {
+            const csv = XLSX.utils.sheet_to_csv(wb.Sheets[name]);
+            if (csv.trim()) full += `--- ABA: ${name} ---\n` + csv + "\n\n";
+          });
+          textarea.value = full.trim();
+        } else {
+          showStatus("Formato não suportado. Use PDF, DOCX ou XLSX/XLS.", true);
+        }
+        updateCharCount();
+      } catch (err) {
+        showStatus("Erro ao ler arquivo: " + err.message, true);
+      } finally {
+        loading.classList.add("hidden");
+        loading.classList.remove("flex");
+      }
+    }
+
+    function clearContract() {
+      document.getElementById("contractInput").value = "";
+      document.getElementById("contractFileInput").value = "";
+      document.getElementById("fileNameBadge").textContent = "Nenhum arquivo carregado";
+      document.getElementById("analysisBox").classList.add("hidden");
+      document.getElementById("statusBox").classList.add("hidden");
+      updateCharCount();
+    }
+
+    function realizarAnaliseLocal(text) {
+      const lower = text.toLowerCase();
+      const temTransferencia = lower.includes("transferência") || lower.includes("transferencia") || lower.includes("empregador");
+      const temCaucao = lower.includes("caução") || lower.includes("caucao");
+      const temFiador = lower.includes("fiador") || lower.includes("fiança") || lower.includes("fianca");
+      const temExtraordinaria = lower.includes("extraordinária") || lower.includes("extraordinaria") || lower.includes("fundo de reserva");
+
+      const alertas = [];
+      if (temCaucao && temFiador) alertas.push("Mais de uma garantia locatícia mencionada (Lei 8.245/91, art. 37).");
+      if (!temTransferencia) alertas.push("Verificar isenção de multa por transferência a pedido do empregador (art. 4º).");
+      if (temExtraordinaria) alertas.push("Conferir divisão de despesas extraordinárias e fundo de reserva (arts. 22 e 23).");
+      if (!alertas.length) alertas.push("Conferir proporcionalidade da multa rescisória, prazo de vistoria e encargos.");
+
+      return {
+        parecer_executivo: {
+          status: (temCaucao && temFiador) ? "REPROVAR" : "AJUSTAR_ANTES_DE_ASSINAR",
+          resumo: "Triagem inicial baseada na Lei nº 8.245/1991 para locação residencial e corporativa.",
+          principais_alertas: alertas
+        },
+        checklist_corporativo: {
+          multa_rescisoria_proporcional: lower.includes("proporcional"),
+          clausula_transferencia_empregador: temTransferencia,
+          divisao_despesas_condominiais: !temExtraordinaria,
+          prazo_contestacao_vistoria_dias: 5
+        },
+        analise_detalhada: [
+          {
+            categoria: "Rescisão / Multas / Prazos",
+            severidade: !temTransferencia ? "ATENÇÃO" : "INFORMATIVO",
+            clausula_referencia: "Rescisão e Transferência",
+            texto_original: text.slice(0, 180) + (text.length > 180 ? "..." : ""),
+            diagnostico: "Pela Lei 8.245/91 (art. 4º), a multa deve ser proporcional ao prazo restante e há isenção em caso de transferência de local de trabalho determinada pelo empregador (aviso de 30 dias).",
+            sugestao_redacao: "Em caso de transferência do empregado por determinação do empregador, o locatário poderá rescindir sem multa mediante aviso prévio por escrito de 30 dias."
+          }
+        ]
+      };
+    }
+
+    async function chamarGeminiAPI(textoContrato, apiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: `${SYSTEM_PROMPT_MAPS_IMOVEIS}\n\nCONTRATO:\n${textoContrato}` }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(raw);
+    }
+
+    function renderRelatorio(res, fonte) {
+      const parecer = res.parecer_executivo || {};
+      const chk = res.checklist_corporativo || {};
+      const itens = res.analise_detalhada || [];
+
+      const badgeMap = {
+        APROVAR: '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">APROVAR</span>',
+        AJUSTAR_ANTES_DE_ASSINAR: '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold">AJUSTAR ANTES DE ASSINAR</span>',
+        REPROVAR: '<span class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 font-bold">REPROVAR</span>'
+      };
+
+      const box = document.getElementById("analysisBox");
+      document.getElementById("printDate").textContent = "Gerado em: " + new Date().toLocaleString("pt-BR");
+
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            ${badgeMap[parecer.status] || '<span class="font-bold">ANALISADO</span>'}
+            <span class="text-[11px] text-slate-500">${fonte}</span>
+          </div>
+          <button id="printPdfBtn" type="button" class="no-print px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs">
+            <i class="fa-solid fa-file-pdf mr-1"></i> Gerar PDF / Imprimir
+          </button>
+        </div>
+        <p class="font-medium">${parecer.resumo || ""}</p>
+        <div>
+          <div class="font-bold uppercase text-[11px] text-slate-500 mb-1">Principais alertas</div>
+          <ul class="list-disc pl-5 space-y-1">
+            ${(parecer.principais_alertas || []).map((a) => `<li>${a}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>Multa proporcional: <strong>${chk.multa_rescisoria_proporcional ? "Sim" : "Não/Conferir"}</strong></div>
+          <div>Transferência empregador: <strong>${chk.clausula_transferencia_empregador ? "Sim" : "Não/Conferir"}</strong></div>
+          <div>Despesas condomínio: <strong>${chk.divisao_despesas_condominiais ? "Ok" : "Conferir"}</strong></div>
+          <div>Contestação vistoria: <strong>${chk.prazo_contestacao_vistoria_dias ?? 5} dias</strong></div>
+        </div>
+        <div class="space-y-2.5">
+          ${itens.map((it) => `
+            <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="font-bold">[${it.severidade || "INFO"}] ${it.clausula_referencia || ""} — ${it.categoria || ""}</div>
+              <blockquote class="italic border-l-2 border-blue-500 pl-2 text-slate-600 dark:text-slate-300">"${it.texto_original || ""}"</blockquote>
+              <div><strong>Diagnóstico:</strong> ${it.diagnostico || ""}</div>
+              ${it.sugestao_redacao ? `<div class="p-2 rounded bg-slate-50 dark:bg-slate-800 font-mono text-[11px] whitespace-pre-wrap">${it.sugestao_redacao}</div>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      document.getElementById("printPdfBtn").addEventListener("click", () => window.print());
+    }
+
+    async function analyzeContract() {
+      const text = document.getElementById("contractInput").value.trim();
+      if (!text) {
+        showStatus("Cole o texto ou envie um arquivo de contrato antes de analisar.", true);
+        return;
+      }
+      const apiKey = (sessionStorage.getItem(API_KEY_SESSION) || "").trim();
+      showStatus("Analisando contrato...", false);
+
+      if (apiKey) {
+        try {
+          const apiRes = await chamarGeminiAPI(text, apiKey);
+          document.getElementById("statusBox").classList.add("hidden");
+          renderRelatorio(apiRes, "Gemini API");
+          return;
+        } catch (err) {
+          showStatus("Falha na API Gemini (" + err.message + "). Exibindo análise local.", true);
+        }
+      } else {
+        document.getElementById("statusBox").classList.add("hidden");
+      }
+
+      renderRelatorio(realizarAnaliseLocal(text), "Análise local (Lei 8.245/91)");
+    }
+
+    function calcularReajuste() {
+      const valor = parseFloat(document.getElementById("rValor").value);
+      const indice = document.getElementById("rIndice").value;
+      const pct = parseFloat(document.getElementById("rPercent").value);
+      const out = document.getElementById("reajusteResult");
+      out.classList.remove("hidden");
+
+      if (isNaN(valor) || valor < 0 || isNaN(pct)) {
+        out.innerHTML = '<span class="text-red-600 font-semibold">Preencha o valor do aluguel e o percentual acumulado.</span>';
+        return;
+      }
+
+      const acrescimo = valor * (pct / 100);
+      const novoValor = valor + acrescimo;
+      out.innerHTML = `
+        <div><strong>Índice:</strong> ${indice} (${pct.toFixed(2)}%)</div>
+        <div><strong>Diferença:</strong> R$ ${acrescimo.toFixed(2)}</div>
+        <div><strong>Novo aluguel estimado:</strong> R$ ${novoValor.toFixed(2)}</div>
+      `;
+    }
+
+    function renderView() {
+      let session = null;
+      try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) {}
+
+      const authView = document.getElementById("authView");
+      const appView = document.getElementById("appView");
+      const userBox = document.getElementById("userHeaderBox");
+
+      if (session && session.email) {
+        authView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        userBox.classList.remove("hidden");
+        userBox.classList.add("flex");
+        document.getElementById("headerUserName").textContent = session.name || "Usuário";
+        document.getElementById("headerUserEmail").textContent = session.email;
+        loadApiKeyUI();
+        updateCharCount();
+      } else {
+        authView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        userBox.classList.add("hidden");
+        userBox.classList.remove("flex");
+      }
+    }
+
+    function initApp() {
+      applyTheme(localStorage.getItem(THEME_KEY) || "light");
+
+      document.getElementById("themeToggleBtn").addEventListener("click", () => {
+        applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+      });
+      document.getElementById("tabLogin").addEventListener("click", () => setAuthTab("login"));
+      document.getElementById("tabRegister").addEventListener("click", () => setAuthTab("register"));
+      document.getElementById("loginForm").addEventListener("submit", doLogin);
+      document.getElementById("registerForm").addEventListener("submit", doRegister);
+      document.getElementById("logoutBtn").addEventListener("click", logoutUser);
+
+      document.getElementById("navAnalise").addEventListener("click", () => setActiveNav("analise"));
+      document.getElementById("navCalc").addEventListener("click", () => setActiveNav("calc"));
+
+      document.getElementById("saveApiBtn").addEventListener("click", () => {
+        const key = document.getElementById("apiKeyInput").value.trim();
+        if (key) sessionStorage.setItem(API_KEY_SESSION, key);
+        else sessionStorage.removeItem(API_KEY_SESSION);
+        loadApiKeyUI();
+      });
+      document.getElementById("clearApiBtn").addEventListener("click", () => {
+        sessionStorage.removeItem(API_KEY_SESSION);
+        loadApiKeyUI();
+      });
+
+      document.getElementById("contractFileInput").addEventListener("change", handleFileUpload);
+      document.getElementById("contractInput").addEventListener("input", updateCharCount);
+      document.getElementById("analyzeBtn").addEventListener("click", analyzeContract);
+      document.getElementById("clearBtn").addEventListener("click", clearContract);
+      document.getElementById("calcReajusteBtn").addEventListener("click", calcularReajuste);
+
+      renderView();
+    }
+
+    window.addEventListener("error", (ev) => {
+      const fe = document.getElementById("fatalError");
+      if (fe) {
+        fe.classList.remove("hidden");
+        fe.textContent = "Erro de script: " + (ev.message || "falha inesperada");
+      }
+    });
+
+    initApp();
+  </script>
+</body>
+</html>
