@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAPS imóveis v1.4.0</title>
+  <title>MAPS imóveis v1.5.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: "class" };
@@ -106,7 +106,7 @@
           <label for="apiKeyInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
             Chave de API (Gemini / IA)
           </label>
-          <input id="apiKeyInput" type="password" placeholder="Cole sua chave de API aqui" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="apiKeyInput" type="password" placeholder="Cole sua chave de API do Gemini aqui" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
@@ -120,13 +120,13 @@
       <p id="apiStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Status da API: Nenhuma chave salva (usando regra local da Lei 8.245/91).</p>
     </section>
 
-    <!-- UPLOAD E ANÁLISE DE ARQUIVOS (PDF, WORD, EXCEL) -->
+    <!-- UPLOAD E ANÁLISE DE ARQUIVOS -->
     <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
       <div>
         <h2 class="text-base font-bold flex items-center gap-2">
           <i class="fa-solid fa-file-arrow-up text-blue-600"></i> Upload do Contrato (PDF, Word ou Excel)
         </h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Selecione o arquivo do contrato para extrair e analisar automaticamente os 7 tópicos contratuais.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Selecione o arquivo do contrato para extrair e analisar automaticamente com rastreabilidade de cláusulas e parecer executivo.</p>
       </div>
 
       <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/50 transition">
@@ -162,20 +162,57 @@
       </div>
 
       <!-- RETORNO ESTRUTURADO DA ANÁLISE -->
-      <div id="analysisBox" class="hidden p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-xs leading-relaxed space-y-3"></div>
+      <div id="analysisBox" class="hidden p-5 rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-xs leading-relaxed space-y-4"></div>
     </section>
   </main>
 
   <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 dark:text-slate-400">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v1.4.0</span>
+    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v1.5.0</span>
   </footer>
 
   <script>
-    const USERS_KEY = "maps_imoveis_users_v140";
-    const SESSION_KEY = "maps_imoveis_session_v140";
-    const THEME_KEY = "maps_imoveis_theme_v140";
-    const API_KEY_STORAGE = "maps_imoveis_api_key_v140";
+    // --- CHAVES E PROMPT DO SISTEMA PARA A IA ---
+    const USERS_KEY = "maps_imoveis_users_v150";
+    const SESSION_KEY = "maps_imoveis_session_v150";
+    const THEME_KEY = "maps_imoveis_theme_v150";
+    const API_KEY_STORAGE = "maps_imoveis_api_key_v150";
 
+    const SYSTEM_PROMPT_MAPS_IMOVEIS = `
+Você é o especialista jurídico do aplicativo MAPS Imóveis, especializado na Lei do Inquilinato (Lei nº 8.245/1991) e em contratos de locação residencial e corporativa para funcionários.
+
+Sua tarefa é analisar o contrato fornecido e retornar estritamente um JSON válido com a seguinte estrutura (sem textos ou explicações fora do JSON):
+
+{
+  "parecer_executivo": {
+    "status": "APROVAR" | "AJUSTAR_ANTES_DE_ASSINAR" | "REPROVAR",
+    "resumo": "Resumo executivo de 2 a 3 frases sobre a segurança jurídica do contrato.",
+    "principais_alertas": ["Alerta 1", "Alerta 2", "Alerta 3"]
+  },
+  "checklist_corporativo": {
+    "multa_rescisoria_proporcional": true,
+    "clausula_transferencia_empregador": true,
+    "divisao_despesas_condominiais": true,
+    "prazo_contestacao_vistoria_dias": 5
+  },
+  "analise_detalhada": [
+    {
+      "categoria": "Rescisão / Multas / Prazos",
+      "severidade": "CRÍTICO",
+      "clausula_referencia": "Ex: Cláusula 5ª, Parágrafo 2º",
+      "texto_original": "Trecho literal copiado do contrato",
+      "diagnostico": "Explicação técnica e jurídica do risco à luz da Lei 8.245/91",
+      "sugestao_redacao": "Texto alternativo sugerido para enviar por e-mail ou WhatsApp à imobiliária"
+    }
+  ]
+}
+
+REGRAS DE ANÁLISE:
+1. Verifique sempre a Lei 8.245/91 (Art. 4º para multa proporcional e isenção por transferência de local de trabalho com aviso de 30 dias).
+2. Avalie despesas extraordinárias de condomínio/fundo de reserva e a vedação de cumulação de garantias (Art. 37).
+3. Exija que todas as análises tenham citação exata da cláusula e do trecho original.
+`;
+
+    // --- TEMAS E AUTENTICAÇÃO ---
     function applyTheme(theme) {
       const html = document.documentElement;
       const icon = document.getElementById("themeIcon");
@@ -360,13 +397,14 @@
       document.getElementById("analysisBox").classList.add("hidden");
     }
 
-    function extractSnippet(text, keywords, fallback) {
-      const sentences = text.split(/(?<=[.!?;\n])\s+/);
-      const match = sentences.find(s => keywords.some(k => s.toLowerCase().includes(k)));
-      return match ? match.trim().slice(0, 220) : fallback;
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Sugestão de texto copiada para a área de transferência!");
+      });
     }
 
-    function analyzeContract() {
+    // --- ANÁLISE DO CONTRATO (API GEMINI OU REGRA LOCAL DE FALLBACK) ---
+    async function analyzeContract() {
       const text = document.getElementById("contractInput").value.trim();
       const box = document.getElementById("analysisBox");
       if (!text) {
@@ -375,91 +413,175 @@
         return;
       }
 
-      const lower = text.toLowerCase();
-
-      // 1. Tipo de garantia
-      const guarantees = [];
-      if (lower.includes("caução") || lower.includes("caucao")) guarantees.push("Caução");
-      if (lower.includes("fiador") || lower.includes("fiança") || lower.includes("fianca")) guarantees.push("Fiador / Fiança");
-      if (lower.includes("seguro fiança") || lower.includes("seguro fianca")) guarantees.push("Seguro-fiança");
-      if (lower.includes("cessão fiduciária") || lower.includes("cessao fiduciaria")) guarantees.push("Cessão fiduciária");
-      const garantiaResumo = guarantees.length
-        ? `${guarantees.join(" + ")} — ${extractSnippet(text, ["caução", "caucao", "fiador", "fiança", "fianca", "garantia"], "Cláusula de garantia identificada.")}`
-        : "Não identificada de forma explícita no texto (verificar cláusula de garantias da Lei 8.245/91, art. 37).";
-
-      // 2. Multa contratual
-      const multaContratualResumo = extractSnippet(
-        text,
-        ["multa", "mora", "atraso", "penalidade", "juros"],
-        "Nenhuma cláusula específica de multa moratória/contratual destacada no trecho."
-      );
-
-      // 3. Multa por rescisão antecipada
-      const rescisaoResumo = extractSnippet(
-        text,
-        ["rescisão", "rescisao", "antecipada", "denúncia", "denuncia", "desocupação", "desocupacao"],
-        "Nenhuma cláusula específica de rescisão antecipada destacada no trecho."
-      );
-
-      // 4. Prazo de contrato
-      const prazoMatch = text.match(/\b(\d+\s*(?:meses|mês|mes|anos|ano|dias|dia))\b/i);
-      const prazoResumo = prazoMatch
-        ? `${prazoMatch[0]} — ${extractSnippet(text, ["prazo", "vigência", "vigencia", "meses", "anos"], "Prazo identificado.")}`
-        : extractSnippet(text, ["prazo", "duração", "duracao"], "Prazo não localizado explicitamente no texto.");
-
-      // 5. Data de vigência
-      const datesFound = text.match(/\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\b/g);
-      const vigenciaResumo = datesFound && datesFound.length
-        ? `Datas localizadas: ${datesFound.slice(0, 4).join(" | ")} — ${extractSnippet(text, ["vigência", "vigencia", "início", "inicio", "término", "termino"], "Datas encontradas no documento.")}`
-        : extractSnippet(text, ["vigência", "vigencia", "início", "inicio"], "Data de vigência não localizada explicitamente no texto.");
-
-      // 6. Reparos
-      const reparosResumo = extractSnippet(
-        text,
-        ["reparo", "reparos", "manutenção", "manutencao", "conservação", "conservacao", "vistoria", "benfeitoria"],
-        "Nenhuma cláusula de reparos ou manutenção localizada explicitamente no texto."
-      );
-
-      // 7. Valores abusivos (comparativo com a Lei do Inquilinato - Lei nº 8.245/91)
-      const abusivos = [];
-      if (guarantees.length > 1) {
-        abusivos.push("Cumulação de garantias locatícias: a Lei 8.245/91 (art. 37, parágrafo único) proíbe exigir mais de uma modalidade de garantia no mesmo contrato.");
-      }
-      if (lower.includes("caução") || lower.includes("caucao")) {
-        abusivos.push("Caução em dinheiro: pela Lei 8.245/91 (art. 38, § 2º), quando em dinheiro, não pode exceder o equivalente a 3 meses de aluguel e deve ficar em caderneta de poupança.");
-      }
-      if (lower.includes("multa") || lower.includes("rescis")) {
-        abusivos.push("Multa rescisória: pela Lei 8.245/91 (art. 4º), deve ser proporcional ao tempo restante do contrato (e o locatário fica isento se a devolução decorrer de transferência de local de trabalho determinada pelo empregador, com aviso de 30 dias).");
-      }
-      if (lower.includes("reparo") || lower.includes("manutenção") || lower.includes("manutencao") || lower.includes("estrutural") || lower.includes("vício") || lower.includes("vicio")) {
-        abusivos.push("Reparos e vícios anteriores à locação: pela Lei 8.245/91 (art. 22, I e III), cabe ao locador responder pelos vícios ou defeitos anteriores à locação e obras estruturais/necessárias.");
-      }
-      if (abusivos.length === 0) {
-        abusivos.push("Sem indício automático de abusividade nas palavras-chave verificadas; conferir proporção da multa (art. 4º), garantia única (art. 37) e repartição de encargos/reparos (arts. 22 e 23 da Lei 8.245/91).");
-      }
-
       const apiKey = localStorage.getItem(API_KEY_STORAGE) || "";
-
       box.classList.remove("hidden");
-      box.innerHTML = `
-        <div class="font-bold text-sm border-b border-blue-200 dark:border-blue-800 pb-2">
-          Retorno da Análise (${apiKey ? "Chave de API salva" : "Análise local — Lei nº 8.245/91"})
+      box.innerHTML = '<div class="text-blue-600 dark:text-blue-400 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Analisando cláusulas e gerando parecer jurídico...</div>';
+
+      if (apiKey) {
+        try {
+          const apiResult = await chamarGeminiAPI(text, apiKey);
+          box.innerHTML = renderizarRelatorioHTML(apiResult, "Análise IA (Gemini API)");
+          return;
+        } catch (err) {
+          console.error("Erro na API Gemini:", err);
+          // Caso a API falhe, recai na análise local automaticamente
+        }
+      }
+
+      // Análise local via regex/regras da Lei 8.245/91 caso não haja chave de API
+      const localResult = realizarAnaliseLocal(text);
+      box.innerHTML = renderizarRelatorioHTML(localResult, "Análise Local (Lei nº 8.245/91)");
+    }
+
+    async function chamarGeminiAPI(textoContrato, apiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [
+          { role: "user", parts: [{ text: `${SYSTEM_PROMPT_MAPS_IMOVEIS}\n\nCONTRATO PARA ANÁLISE:\n${textoContrato}` }] }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json"
+        }
+      };
+
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!resp.ok) {
+        throw new Error(`Erro na API Gemini: ${resp.statusText}`);
+      }
+
+      const data = await resp.json();
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(rawText);
+    }
+
+    function extractSnippet(text, keywords, fallback) {
+      const sentences = text.split(/(?<=[.!?;\n])\s+/);
+      const match = sentences.find(s => keywords.some(k => s.toLowerCase().includes(k)));
+      return match ? match.trim().slice(0, 220) : fallback;
+    }
+
+    function realizarAnaliseLocal(text) {
+      const lower = text.toLowerCase();
+      const temTransferencia = lower.includes("transferência") || lower.includes("transferencia") || lower.includes("empregador");
+      const temCaucao = lower.includes("caução") || lower.includes("caucao");
+      const temFiador = lower.includes("fiador") || lower.includes("fiança");
+
+      return {
+        parecer_executivo: {
+          status: (temCaucao && temFiador) ? "REPROVAR" : "AJUSTAR_ANTES_DE_ASSINAR",
+          resumo: "Análise processada pelas regras locais da Lei do Inquilinato (Lei 8.245/91). Verifique as adequações antes de assinar.",
+          principais_alertas: [
+            (temCaucao && temFiador) ? "Cumulação indevida de garantias identificada no texto (art. 37)." : "Verificar proporção exata da multa de rescisão antecipada.",
+            !temTransferencia ? "Falta cláusula explícita de isenção de multa para transferência de funcionário (art. 4º)." : "Prazo de vistoria deve ser conferido antes da posse."
+          ]
+        },
+        checklist_corporativo: {
+          multa_rescisoria_proporcional: lower.includes("proporcional"),
+          clausula_transferencia_empregador: temTransferencia,
+          divisao_despesas_condominiais: lower.includes("ordinárias") || lower.includes("ordinarias"),
+          prazo_contestacao_vistoria_dias: 5
+        },
+        analise_detalhada: [
+          {
+            categoria: "Garantias e Reajustes",
+            severidade: (temCaucao && temFiador) ? "CRÍTICO" : "INFORMATIVO",
+            clausula_referencia: "Cláusula de Garantia",
+            texto_original: extractSnippet(text, ["caução", "fiador", "garantia"], "Cláusula de garantia."),
+            diagnostico: (temCaucao && temFiador)
+              ? "É ilegal exigir mais de uma modalidade de garantia locatícia no mesmo contrato (Lei 8.245/91, Art. 37, parágrafo único)."
+              : "Garantia locatícia padrão identificada.",
+            sugestao_redacao: (temCaucao && temFiador)
+              ? "Manter apenas uma das modalidades de garantia (caução ou fiança), excluindo a outra da minuta."
+              : ""
+          },
+          {
+            categoria: "Rescisão / Multas / Prazos",
+            severidade: !temTransferencia ? "ATENÇÃO" : "INFORMATIVO",
+            clausula_referencia: "Cláusula de Rescisão",
+            texto_original: extractSnippet(text, ["multa", "rescisão", "rescisao"], "Cláusula rescisória."),
+            diagnostico: "Pela Lei 8.245/91 (Art. 4º), o locatário fica isento da multa se a devolução do imóvel decorrer de transferência de local de trabalho determinada pelo empregador, com aviso de 30 dias.",
+            sugestao_redacao: "Em caso de remoção/transferência do LOCATÁRIO para prestar serviços em outra localidade por determinação do empregador, este ficará isento da multa rescisória, mediante notificação prévia por escrito com antecedência mínima de 30 (trinta) dias."
+          }
+        ]
+      };
+    }
+
+    function renderizarRelatorioHTML(resultado, fonte) {
+      const parecer = resultado.parecer_executivo || {};
+      const checklist = resultado.checklist_corporativo || {};
+      const analises = resultado.analise_detalhada || [];
+
+      const statusBadge = {
+        APROVAR: '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">🟢 APROVAR</span>',
+        AJUSTAR_ANTES_DE_ASSINAR: '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-bold">🟡 AJUSTAR ANTES DE ASSINAR</span>',
+        REPROVAR: '<span class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 font-bold">🔴 REPROVAR / RISCO ELEVADO</span>'
+      }[parecer.status] || '<span class="font-bold">Analisado</span>';
+
+      let html = `
+        <div class="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div class="text-sm font-bold">${statusBadge}</div>
+          <div class="text-[11px] text-slate-500">${fonte}</div>
         </div>
-        <div class="space-y-2">
-          <div><span class="font-bold">1. Tipo de garantia:</span> ${garantiaResumo}</div>
-          <div><span class="font-bold">2. Multa contratual:</span> ${multaContratualResumo}</div>
-          <div><span class="font-bold">3. Multa por rescisão antecipada:</span> ${rescisaoResumo}</div>
-          <div><span class="font-bold">4. Prazo de contrato:</span> ${prazoResumo}</div>
-          <div><span class="font-bold">5. Data de vigência:</span> ${vigenciaResumo}</div>
-          <div><span class="font-bold">6. Reparos:</span> ${reparosResumo}</div>
-          <div>
-            <span class="font-bold">7. Valores abusivos (comparativo com a Lei do Inquilinato):</span>
-            <ul class="list-disc pl-5 mt-1 space-y-1">
-              ${abusivos.map(item => `<li>${item}</li>`).join("")}
-            </ul>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Resumo Executivo</h3>
+          <p class="text-xs font-medium text-slate-700 dark:text-slate-200">${parecer.resumo || ""}</p>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">🚨 Principais Alertas</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            ${(parecer.principais_alertas || []).map(a => `<li>${a}</li>`).join("")}
+          </ul>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+          <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">📋 Checklist Corporativo (Lei 8.245/91)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div>Multa Proporcional: <strong>${checklist.multa_rescisoria_proporcional ? "✅ Sim" : "❌ Não"}</strong></div>
+            <div>Cláusula de Transferência: <strong>${checklist.clausula_transferencia_empregador ? "✅ Sim" : "❌ Não"}</strong></div>
+            <div>Divisão Despesas Condomínio: <strong>${checklist.divisao_despesas_condominiais ? "✅ Correta" : "❌ Requer Revisão"}</strong></div>
+            <div>Prazo Contestação Vistoria: <strong>${checklist.prazo_contestacao_vistoria_dias ?? 0} dias</strong></div>
           </div>
         </div>
+
+        <div class="space-y-3 pt-2">
+          <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">🔍 Análise Detalhada das Cláusulas</h3>
+          ${analises.map(item => {
+            const tag = item.severidade === "CRÍTICO"
+              ? '<span class="text-red-600 font-bold">🔴 [CRÍTICO]</span>'
+              : item.severidade === "ATENÇÃO"
+              ? '<span class="text-amber-600 font-bold">🟡 [ATENÇÃO]</span>'
+              : '<span class="text-blue-600 font-bold">🔵 [INFO]</span>';
+
+            const sugestaoEscapada = (item.sugestao_redacao || "").replace(/'/g, "\\'").replace(/\n/g, " ");
+
+            return `
+              <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="font-bold">${tag} ${item.clausula_referencia || ""} — <span class="text-slate-500">${item.categoria || ""}</span></div>
+                <blockquote class="italic text-slate-600 dark:text-slate-300 border-l-2 border-blue-500 pl-2">"${item.texto_original || ""}"</blockquote>
+                <div><strong>Diagnóstico:</strong> ${item.diagnostico || ""}</div>
+                ${item.sugestao_redacao ? `
+                  <div class="bg-slate-50 dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-emerald-600 dark:text-emerald-400">💡 Sugestão para Minuta/E-mail:</span>
+                      <button type="button" onclick="copyToClipboard('${sugestaoEscapada}')" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
+                    </div>
+                    <p class="font-mono text-[11px] text-slate-700 dark:text-slate-300">${item.sugestao_redacao}</p>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
       `;
+
+      return html;
     }
 
     function renderView() {
