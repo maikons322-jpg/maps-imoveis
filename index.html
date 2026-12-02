@@ -20,11 +20,6 @@
   <script>tailwind.config = { darkMode: "class" };</script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
-  <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
-    }
-  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
@@ -33,14 +28,7 @@
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
-      #printArea {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        background: white !important;
-        color: black !important;
-      }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; background: white !important; color: black !important; }
       .no-print { display: none !important; }
       .print-only { display: block !important; margin-bottom: 12px; }
     }
@@ -83,8 +71,8 @@
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Contas armazenadas apenas neste navegador</p>
       </div>
       <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-5">
-        <button id="tabLogin" type="button" class="py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow">Entrar</button>
-        <button id="tabRegister" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400">Criar Conta</button>
+        <button id="tabLogin" type="button" class="py-2 rounded-lg text-xs font-bold">Entrar</button>
+        <button id="tabRegister" type="button" class="py-2 rounded-lg text-xs font-bold">Criar Conta</button>
       </div>
 
       <form id="loginForm" class="space-y-3">
@@ -121,10 +109,10 @@
 
   <main id="appView" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
     <nav class="no-print flex gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5">
-      <button id="navAnalise" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">
+      <button id="navAnalise" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold">
         <i class="fa-solid fa-magnifying-glass mr-1"></i> Análise de Contrato
       </button>
-      <button id="navCalc" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">
+      <button id="navCalc" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold">
         <i class="fa-solid fa-calculator mr-1"></i> Calculadoras
       </button>
     </nav>
@@ -207,7 +195,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="rValor" class="block text-xs font-semibold mb-1">Aluguel atual (R$)</label>
-            <input id="rValor" type="number" min="0" step="0.01" placeholder="2500.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input id="rValor" type="number" min="0" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label for="rIndice" class="block text-xs font-semibold mb-1">Índice (referência)</label>
@@ -216,458 +204,730 @@
             </select>
           </div>
           <div>
-            <label for="rPercent" class="block text-xs font-semibold mb-1">Percentual acumulado (%)</label>
-            <input id="rPercent" type="number" step="0.01" placeholder="4.50" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <label for="rPercent" class="block text-xs font-semibold mb-1">Variação acumulada (%)</label>
+            <input id="rPercent" type="number" step="0.0001" placeholder="Ex.: 5.23" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <button id="calcReajusteBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Calcular reajuste</button>
           </div>
         </div>
-        <button id="calcReajusteBtn" type="button" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">Calcular Reajuste</button>
-        <div id="reajusteResult" class="hidden p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs space-y-1"></div>
+        <div id="resReajuste" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
       </section>
+
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <h2 class="text-base font-bold">Simulação de multa rescisória proporcional</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Pelo art. 4º da Lei 8.245/91, a multa é proporcional ao tempo que faltava para o término. Usa dias corridos.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="mInicio" class="block text-xs font-semibold mb-1">Início do contrato</label>
+            <input id="mInicio" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label for="mFim" class="block text-xs font-semibold mb-1">Fim do contrato (prazo)</label>
+            <input id="mFim" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label for="mSaida" class="block text-xs font-semibold mb-1">Data prevista de devolução</label>
+            <input id="mSaida" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label for="mMulta" class="block text-xs font-semibold mb-1">Multa integral pactuada (R$)</label>
+            <input id="mMulta" type="number" min="0" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <button id="calcMultaBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Simular multa</button>
+          </div>
+        </div>
+        <div id="resMulta" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
+      </section>
+
+      <div id="erroCalc" class="hidden p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" role="alert"></div>
     </div>
   </main>
 
-  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v2.2.1</span>
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 no-print">
+    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.2.1</span>
   </footer>
 
-  <script>
-    const USERS_KEY = "maps_imoveis_users_v221";
-    const SESSION_KEY = "maps_imoveis_session_v221";
-    const THEME_KEY = "maps_imoveis_theme_v2";
-    const API_KEY_SESSION = "maps_imoveis_api_key_session_v221";
-    const MAX_FILE_BYTES = 15 * 1024 * 1024;
+<script>
+(() => {
+  "use strict";
 
-    const SYSTEM_PROMPT_MAPS_IMOVEIS = `
-Você é o especialista jurídico do aplicativo MAPS Imóveis, especializado na Lei do Inquilinato (Lei nº 8.245/1991) e em contratos de locação residencial e corporativa para funcionários.
+  // ---------- 1. Ligação de eventos (primeiro, para os botões sempre responderem) ----------
+  // Qualquer erro de inicialização aparece na tela, em vez de recarregar a página.
+  function showFatal(msg) {
+    const box = document.getElementById("fatalError");
+    if (box) { box.textContent = "Erro: " + msg; box.classList.remove("hidden"); }
+  }
+  window.addEventListener("error", (e) => showFatal(e.message));
+  window.addEventListener("unhandledrejection", (e) => showFatal(String(e.reason && e.reason.message || e.reason)));
 
-Retorne estritamente um JSON válido com esta estrutura:
-{
-  "parecer_executivo": {
-    "status": "APROVAR" | "AJUSTAR_ANTES_DE_ASSINAR" | "REPROVAR",
-    "resumo": "Resumo executivo de 2 a 3 frases.",
-    "principais_alertas": ["Alerta 1", "Alerta 2"]
-  },
-  "checklist_corporativo": {
-    "multa_rescisoria_proporcional": true,
-    "clausula_transferencia_empregador": true,
-    "divisao_despesas_condominiais": true,
-    "prazo_contestacao_vistoria_dias": 5
-  },
-  "analise_detalhada": [
-    {
-      "categoria": "Rescisão / Multas / Prazos",
-      "severidade": "CRÍTICO",
-      "clausula_referencia": "Ex: Cláusula 5ª",
-      "texto_original": "Trecho literal do contrato",
-      "diagnostico": "Explicação do risco à luz da Lei 8.245/91",
-      "sugestao_redacao": "Texto sugerido para renegociação"
-    }
-  ]
-}
-`;
+  const $ = (id) => document.getElementById(id);
+  const APP_VERSION = "2.2.1";
+  const GEMINI_MODEL = "gemini-2.5-flash";
+  const GEMINI_TIMEOUT_MS = 60000;
+  const MAX_FILE_BYTES = 15 * 1024 * 1024;
+  const SCANNED_PDF_MIN_CHARS = 80;
+  const PBKDF2_ITERATIONS = 310000;
+  const KEYS = {
+    users: "maps_imoveis_users_v2",
+    legacyUsers: "maps_imoveis_users_v170",
+    legacyApiKey: "maps_imoveis_api_key_v170",
+    session: "maps_imoveis_session_v2",
+    apiKey: "maps_imoveis_api_key_v2",
+    theme: "maps_imoveis_theme_v2",
+  };
 
-    function showStatus(msg, isError = false) {
-      const box = document.getElementById("statusBox");
-      if (!box) return;
-      box.classList.remove("hidden");
-      box.className = isError
-        ? "p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 no-print"
-        : "p-3 rounded-xl text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 no-print";
-      box.textContent = msg;
-    }
+  // ---------- 2. Utilitários ----------
+  function escapeHtml(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  const local = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+    remove(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  const session = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch { return false; } },
+    remove(k) { try { sessionStorage.removeItem(k); } catch {} },
+  };
+  function parseJsonSafe(raw, fallback) { if (!raw) return fallback; try { return JSON.parse(raw); } catch { return fallback; } }
+  function normalizeText(s) {
+    return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");
+  }
+  function splitSentences(text) {
+    return text.split(/(?<=[.!?;])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  }
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-    function applyTheme(theme) {
-      const html = document.documentElement;
-      const icon = document.getElementById("themeIcon");
-      const label = document.getElementById("themeLabel");
-      if (theme === "dark") {
-        html.classList.add("dark");
-        if (icon) icon.className = "fa-solid fa-sun mr-1";
-        if (label) label.textContent = "Claro";
-      } else {
-        html.classList.remove("dark");
-        if (icon) icon.className = "fa-solid fa-moon mr-1";
-        if (label) label.textContent = "Escuro";
-      }
-      try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
-    }
+  // ---------- 3. Mensagens ----------
+  function showStatus(message, type = "info") {
+    const styles = {
+      info: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
+      ok: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+      warn: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+      error: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+    };
+    const box = $("statusBox");
+    box.className = `p-3 rounded-xl text-xs font-semibold no-print ${styles[type] || styles.info}`;
+    box.textContent = message;
+  }
+  function showAuthMessage(message, isError = true) {
+    const box = $("authMessage");
+    box.className = `mt-4 p-3 rounded-xl text-xs font-semibold ${isError
+      ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
+      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"}`;
+    box.textContent = message;
+  }
 
-    function setAuthTab(tab) {
-      const isLogin = tab === "login";
-      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
-      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
-      document.getElementById("tabLogin").className = isLogin
-        ? "py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow"
-        : "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400";
-      document.getElementById("tabRegister").className = !isLogin
-        ? "py-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 shadow"
-        : "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400";
-      document.getElementById("authMessage").classList.add("hidden");
-    }
+  // ---------- 4. Tema e navegação ----------
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    $("themeIcon").className = `fa-solid ${isDark ? "fa-sun" : "fa-moon"} mr-1`;
+    $("themeLabel").textContent = isDark ? "Claro" : "Escuro";
+    local.set(KEYS.theme, isDark ? "dark" : "light");
+  }
+  function setAuthTab(tab) {
+    const isLogin = tab === "login";
+    $("loginForm").classList.toggle("hidden", !isLogin);
+    $("registerForm").classList.toggle("hidden", isLogin);
+    $("tabLogin").className = `py-2 rounded-lg text-xs font-bold ${isLogin ? "bg-white dark:bg-slate-900 shadow" : "text-slate-500 dark:text-slate-400"}`;
+    $("tabRegister").className = `py-2 rounded-lg text-xs font-bold ${!isLogin ? "bg-white dark:bg-slate-900 shadow" : "text-slate-500 dark:text-slate-400"}`;
+    $("authMessage").classList.add("hidden");
+  }
+  function setMainTab(tab) {
+    const isAnalise = tab === "analise";
+    $("viewAnalise").classList.toggle("hidden", !isAnalise);
+    $("viewCalc").classList.toggle("hidden", isAnalise);
+    const on = "flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow";
+    const off = "flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400";
+    $("navAnalise").className = isAnalise ? on : off;
+    $("navCalc").className = isAnalise ? off : on;
+  }
 
-    function showAuthMessage(msg, isError = true) {
-      const box = document.getElementById("authMessage");
-      box.classList.remove("hidden");
-      box.className = isError
-        ? "mt-4 p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"
-        : "mt-4 p-3 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300";
-      box.textContent = msg;
-    }
+  // ---------- 5. Autenticação (PBKDF2, sem backend) ----------
+  async function hashPassword(password, saltB64) {
+    const enc = new TextEncoder();
+    const salt = saltB64
+      ? Uint8Array.from(atob(saltB64), (c) => c.charCodeAt(0))
+      : crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" }, key, 256);
+    const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    return { salt: toB64(salt), hash: toB64(bits) };
+  }
+  function getUsers() { return parseJsonSafe(local.get(KEYS.users), []); }
+  function saveUsers(users) { return local.set(KEYS.users, JSON.stringify(users)); }
 
-    function getUsers() {
-      try { return JSON.parse(localStorage.getItem(USERS_KEY) || "[]"); } catch (e) { return []; }
-    }
-
-    function doRegister(e) {
-      e.preventDefault();
-      const name = document.getElementById("regName").value.trim();
-      const email = document.getElementById("regEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("regPass").value;
+  async function migrateLegacyUsers() {
+    const legacy = parseJsonSafe(local.get(KEYS.legacyUsers), null);
+    if (Array.isArray(legacy) && legacy.length) {
       const users = getUsers();
-
-      if (users.some((u) => u.email === email)) {
-        showAuthMessage("Este e-mail já está cadastrado neste navegador.", true);
-        return;
+      for (const u of legacy) {
+        const email = String(u.email || "").trim().toLowerCase();
+        if (!email || !u.pass || users.some((x) => x.email === email)) continue;
+        const { salt, hash } = await hashPassword(String(u.pass), null);
+        users.push({ name: String(u.name || ""), email, salt, hash });
       }
-
-      const user = { name, email, pass };
-      users.push(user);
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
-      showAuthMessage("Conta criada! Abrindo painel...", false);
-      setTimeout(renderView, 250);
+      saveUsers(users);
     }
+    local.remove(KEYS.legacyUsers);
+    local.remove(KEYS.legacyApiKey);
+  }
 
-    function doLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("loginPass").value;
-      const users = getUsers();
-      const found = users.find((u) => u.email === email && u.pass === pass);
-
-      if (!found) {
-        showAuthMessage("E-mail ou senha inválidos.", true);
-        return;
-      }
-
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(found));
-      renderView();
+  async function handleRegister(e) {
+    e.preventDefault();
+    const name = $("regName").value.trim();
+    const email = $("regEmail").value.trim().toLowerCase();
+    const pass = $("regPass").value;
+    if (!name || !email || pass.length < 6) {
+      return showAuthMessage("Preencha todos os campos. A senha deve ter ao menos 6 caracteres.");
     }
-
-    function logoutUser() {
-      sessionStorage.removeItem(SESSION_KEY);
-      renderView();
+    const users = getUsers();
+    if (users.some((u) => u.email === email)) {
+      return showAuthMessage("Este e-mail já está cadastrado neste navegador. Use a aba Entrar.");
     }
-
-    function setActiveNav(tab) {
-      const isAnalise = tab === "analise";
-      document.getElementById("viewAnalise").classList.toggle("hidden", !isAnalise);
-      document.getElementById("viewCalc").classList.toggle("hidden", isAnalise);
-      document.getElementById("navAnalise").className = isAnalise
-        ? "flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
-        : "flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300";
-      document.getElementById("navCalc").className = !isAnalise
-        ? "flex-1 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
-        : "flex-1 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300";
+    const { salt, hash } = await hashPassword(pass, null);
+    users.push({ name, email, salt, hash });
+    if (!saveUsers(users)) {
+      return showAuthMessage("Não foi possível salvar a conta. Verifique se o armazenamento do navegador está ativo.");
     }
+    session.set(KEYS.session, JSON.stringify({ name, email }));
+    renderView();
+  }
 
-    function loadApiKeyUI() {
-      const saved = sessionStorage.getItem(API_KEY_SESSION) || "";
-      document.getElementById("apiKeyInput").value = saved;
-      document.getElementById("apiStatusText").textContent = saved
-        ? "Chave salva apenas nesta aba/sessão do navegador."
-        : "Nenhuma chave salva: será usada a análise local.";
+  async function handleLogin(e) {
+    e.preventDefault();
+    const email = $("loginEmail").value.trim().toLowerCase();
+    const pass = $("loginPass").value;
+    const user = getUsers().find((u) => u.email === email);
+    if (!user) return showAuthMessage("E-mail ou senha inválidos.");
+    const { hash } = await hashPassword(pass, user.salt);
+    if (hash !== user.hash) return showAuthMessage("E-mail ou senha inválidos.");
+    session.set(KEYS.session, JSON.stringify({ name: user.name, email: user.email }));
+    renderView();
+  }
+
+  // ---------- 6. Calculadoras ----------
+  function calcReajusteUI() {
+    const valor = parseFloat($("rValor").value);
+    const pct = parseFloat($("rPercent").value);
+    const box = $("resReajuste");
+    if (!(valor >= 0) || Number.isNaN(pct)) {
+      box.className = "text-sm p-3.5 rounded-xl bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300";
+      box.textContent = "Informe o valor do aluguel e o percentual.";
+      return;
     }
+    const novo = valor * (1 + pct / 100);
+    box.className = "text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900";
+    box.innerHTML = `
+      <div>Novo aluguel: <strong>${brl(novo)}</strong></div>
+      <div>Acréscimo mensal: <strong>${brl(novo - valor)}</strong></div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Índice: ${escapeHtml($("rIndice").value)} · ${pct.toLocaleString("pt-BR")}%. Confirme o percentual oficial e a data-base.</div>`;
+  }
 
-    function updateCharCount() {
-      const len = (document.getElementById("contractInput").value || "").length;
-      document.getElementById("charCount").textContent = `${len} caracteres`;
-    }
+  function calcMultaUI() {
+    const box = $("resMulta");
+    const showErr = (msg) => {
+      box.className = "text-sm p-3.5 rounded-xl bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300";
+      box.textContent = msg;
+    };
+    const parse = (id) => { const v = $(id).value; if (!v) return null; const [y, m, d] = v.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+    const inicio = parse("mInicio"), fim = parse("mFim"), saida = parse("mSaida");
+    const multa = parseFloat($("mMulta").value);
+    if (!inicio || !fim || !saida || !(multa >= 0)) return showErr("Preencha todas as datas e o valor da multa.");
+    const DIA = 86400000;
+    const total = Math.round((fim - inicio) / DIA);
+    const restantes = Math.round((fim - saida) / DIA);
+    if (total <= 0) return showErr("O fim do contrato deve ser posterior ao início.");
+    if (restantes < 0) return showErr("A devolução é posterior ao fim do contrato: não há multa rescisória a calcular.");
+    const prop = restantes / total;
+    box.className = "text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900";
+    box.innerHTML = `
+      <div>Multa proporcional estimada: <strong>${brl(multa * prop)}</strong></div>
+      <div>Dias restantes: <strong>${restantes}</strong> de ${total} (${(prop * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)</div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Confira no contrato se a multa é fixada em valor ou em aluguéis.</div>`;
+  }
 
-    async function handleFileUpload(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
+  // ---------- 7. Chave de API ----------
+  function loadApiKeyUI() {
+    const saved = session.get(KEYS.apiKey) || "";
+    $("apiKeyInput").value = saved;
+    $("apiStatusText").textContent = saved
+      ? "Chave salva nesta sessão. A análise usará a IA."
+      : "Nenhuma chave salva: será usada a análise local.";
+  }
+  function saveApiKey() {
+    const key = $("apiKeyInput").value.trim();
+    if (!key) return clearApiKey();
+    session.set(KEYS.apiKey, key);
+    loadApiKeyUI();
+    showStatus("Chave salva nesta sessão.", "ok");
+  }
+  function clearApiKey() { session.remove(KEYS.apiKey); loadApiKeyUI(); }
 
-      if (file.size > MAX_FILE_BYTES) {
-        showStatus("Arquivo maior que 15 MB.", true);
-        return;
-      }
-
-      const loading = document.getElementById("fileLoadingStatus");
-      const badge = document.getElementById("fileNameBadge");
-      const textarea = document.getElementById("contractInput");
-      loading.classList.remove("hidden");
-      loading.classList.add("flex");
-      badge.textContent = file.name;
-
-      try {
-        const ext = (file.name.split(".").pop() || "").toLowerCase();
-        if (ext === "pdf") {
-          const buf = await file.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-          let full = "";
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const tc = await page.getTextContent();
-            full += `--- PÁGINA ${p} ---\n` + tc.items.map((i) => i.str).join(" ") + "\n\n";
-          }
-          textarea.value = full.trim();
-        } else if (ext === "docx") {
-          const buf = await file.arrayBuffer();
-          const res = await mammoth.extractRawText({ arrayBuffer: buf });
-          textarea.value = (res.value || "").trim();
-        } else if (ext === "xlsx" || ext === "xls") {
-          const buf = await file.arrayBuffer();
-          const wb = XLSX.read(buf, { type: "array" });
-          let full = "";
-          wb.SheetNames.forEach((name) => {
-            const csv = XLSX.utils.sheet_to_csv(wb.Sheets[name]);
-            if (csv.trim()) full += `--- ABA: ${name} ---\n` + csv + "\n\n";
-          });
-          textarea.value = full.trim();
+  // ---------- 8. Leitura de arquivos ----------
+  async function readPdf(file) {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    let out = "", totalChars = 0;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const content = await (await pdf.getPage(i)).getTextContent();
+      const lines = [];
+      let current = "", lastY = null;
+      for (const item of content.items) {
+        if (typeof item.str !== "string") continue;
+        const y = Math.round(item.transform[5]);
+        if (lastY === null || Math.abs(y - lastY) > 2) {
+          if (current.trim()) lines.push(current.trim());
+          current = item.str; lastY = y;
         } else {
-          showStatus("Formato não suportado. Use PDF, DOCX ou XLSX/XLS.", true);
+          const sp = current && !current.endsWith(" ") && !item.str.startsWith(" ") ? " " : "";
+          current += sp + item.str;
         }
-        updateCharCount();
-      } catch (err) {
-        showStatus("Erro ao ler arquivo: " + err.message, true);
-      } finally {
-        loading.classList.add("hidden");
-        loading.classList.remove("flex");
       }
+      if (current.trim()) lines.push(current.trim());
+      const pageText = lines.join("\n");
+      totalChars += pageText.replace(/\s/g, "").length;
+      out += `--- PÁGINA ${i} ---\n${pageText}\n\n`;
     }
+    const avg = pdf.numPages ? totalChars / pdf.numPages : 0;
+    return { text: out.trim(), scanned: avg < SCANNED_PDF_MIN_CHARS };
+  }
+  async function readWord(file) {
+    const r = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+    return { text: r.value.trim(), scanned: false };
+  }
+  async function readExcel(file) {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    let out = "";
+    wb.SheetNames.forEach((name) => {
+      const csv = XLSX.utils.sheet_to_csv(wb.Sheets[name]);
+      if (csv.trim()) out += `--- ABA: ${name} ---\n${csv}\n\n`;
+    });
+    return { text: out.trim(), scanned: false };
+  }
+  function updateCharCount() {
+    const len = $("contractInput").value.length;
+    $("charCount").textContent = len ? `${len.toLocaleString("pt-BR")} caracteres` : "";
+  }
+  async function handleFileUpload(event) {
+    const input = event.target;
+    const file = input.files[0];
+    if (!file) return;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const reader = { pdf: readPdf, docx: readWord, xlsx: readExcel, xls: readExcel }[ext];
+    if (!reader) { showStatus("Formato não suportado. Escolha PDF, DOCX ou XLSX.", "error"); input.value = ""; return; }
+    if (file.size > MAX_FILE_BYTES) { showStatus("Arquivo acima de 15 MB.", "error"); input.value = ""; return; }
 
-    function clearContract() {
-      document.getElementById("contractInput").value = "";
-      document.getElementById("contractFileInput").value = "";
-      document.getElementById("fileNameBadge").textContent = "Nenhum arquivo carregado";
-      document.getElementById("analysisBox").classList.add("hidden");
-      document.getElementById("statusBox").classList.add("hidden");
+    $("fileLoadingStatus").classList.remove("hidden");
+    $("fileLoadingStatus").classList.add("flex");
+    $("fileNameBadge").textContent = `Arquivo: ${file.name}`;
+    try {
+      const result = await reader(file);
+      $("contractInput").value = result.text;
       updateCharCount();
+      if (!result.text) showStatus("Não foi possível extrair texto deste arquivo.", "error");
+      else if (result.scanned) showStatus("PDF parece ser imagem digitalizada. Use um PDF pesquisável ou cole o texto.", "warn");
+      else showStatus(`Texto extraído com sucesso (${file.name}).`, "ok");
+    } catch (err) {
+      showStatus("Erro ao ler o arquivo. Verifique se não está protegido por senha ou corrompido.", "error");
+    } finally {
+      $("fileLoadingStatus").classList.add("hidden");
+      $("fileLoadingStatus").classList.remove("flex");
+      input.value = "";
     }
+  }
+  function clearAll() {
+    $("contractInput").value = "";
+    $("fileNameBadge").textContent = "Nenhum arquivo carregado";
+    $("analysisBox").classList.add("hidden");
+    $("analysisBox").innerHTML = "";
+    $("statusBox").classList.add("hidden");
+    updateCharCount();
+  }
 
-    function realizarAnaliseLocal(text) {
-      const lower = text.toLowerCase();
-      const temTransferencia = lower.includes("transferência") || lower.includes("transferencia") || lower.includes("empregador");
-      const temCaucao = lower.includes("caução") || lower.includes("caucao");
-      const temFiador = lower.includes("fiador") || lower.includes("fiança") || lower.includes("fianca");
-      const temExtraordinaria = lower.includes("extraordinária") || lower.includes("extraordinaria") || lower.includes("fundo de reserva");
+  // ---------- 9. Análise (IA ou local) ----------
+  const SYSTEM_PROMPT = `Você é um assistente de triagem de contratos de locação (Lei 8.245/1991). Você NÃO substitui um advogado.
+Responda SOMENTE com JSON válido no formato: parecer_executivo {status, resumo, principais_alertas[]}, checklist_corporativo {multa_rescisoria_proporcional, clausula_transferencia_empregador, divisao_despesas_condominiais, prazo_contestacao_vistoria_dias}, indice_reajuste {indice_principal, clausula_referencia, periodicidade, outros_indices_citados[], observacao}, analise_detalhada[] {categoria, severidade, clausula_referencia, texto_original, diagnostico, sugestao_redacao}.
+Status: APROVAR, AJUSTAR_ANTES_DE_ASSINAR, REPROVAR ou REVISAR_MANUALMENTE. Severidade: CRÍTICO, ATENÇÃO ou INFORMATIVO.
+Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de aviso); art. 37 (vedada mais de uma garantia); art. 22, X (ordinárias do locatário); índice de reajuste não é índice de multa ou garantia; use null se a informação não constar; não invente cláusulas; cite a cláusula e o trecho literal; não sugira qual índice seria melhor.`;
 
-      const alertas = [];
-      if (temCaucao && temFiador) alertas.push("Mais de uma garantia locatícia mencionada (Lei 8.245/91, art. 37).");
-      if (!temTransferencia) alertas.push("Verificar isenção de multa por transferência a pedido do empregador (art. 4º).");
-      if (temExtraordinaria) alertas.push("Conferir divisão de despesas extraordinárias e fundo de reserva (arts. 22 e 23).");
-      if (!alertas.length) alertas.push("Conferir proporcionalidade da multa rescisória, prazo de vistoria e encargos.");
+  const RESPONSE_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+      parecer_executivo: { type: "OBJECT", properties: {
+        status: { type: "STRING", enum: ["APROVAR", "AJUSTAR_ANTES_DE_ASSINAR", "REPROVAR", "REVISAR_MANUALMENTE"] },
+        resumo: { type: "STRING" },
+        principais_alertas: { type: "ARRAY", items: { type: "STRING" } } },
+        required: ["status", "resumo", "principais_alertas"] },
+      checklist_corporativo: { type: "OBJECT", properties: {
+        multa_rescisoria_proporcional: { type: "BOOLEAN", nullable: true },
+        clausula_transferencia_empregador: { type: "BOOLEAN", nullable: true },
+        divisao_despesas_condominiais: { type: "BOOLEAN", nullable: true },
+        prazo_contestacao_vistoria_dias: { type: "INTEGER", nullable: true } } },
+      indice_reajuste: { type: "OBJECT", properties: {
+        indice_principal: { type: "STRING", nullable: true },
+        clausula_referencia: { type: "STRING", nullable: true },
+        periodicidade: { type: "STRING", nullable: true },
+        outros_indices_citados: { type: "ARRAY", items: { type: "STRING" } },
+        observacao: { type: "STRING" } } },
+      analise_detalhada: { type: "ARRAY", items: { type: "OBJECT", properties: {
+        categoria: { type: "STRING" },
+        severidade: { type: "STRING", enum: ["CRÍTICO", "ATENÇÃO", "INFORMATIVO"] },
+        clausula_referencia: { type: "STRING" },
+        texto_original: { type: "STRING" },
+        diagnostico: { type: "STRING" },
+        sugestao_redacao: { type: "STRING" } },
+        required: ["categoria", "severidade", "clausula_referencia", "texto_original", "diagnostico", "sugestao_redacao"] } },
+    },
+    required: ["parecer_executivo", "checklist_corporativo", "indice_reajuste", "analise_detalhada"],
+  };
 
-      return {
-        parecer_executivo: {
-          status: (temCaucao && temFiador) ? "REPROVAR" : "AJUSTAR_ANTES_DE_ASSINAR",
-          resumo: "Triagem inicial baseada na Lei nº 8.245/1991 para locação residencial e corporativa.",
-          principais_alertas: alertas
-        },
-        checklist_corporativo: {
-          multa_rescisoria_proporcional: lower.includes("proporcional"),
-          clausula_transferencia_empregador: temTransferencia,
-          divisao_despesas_condominiais: !temExtraordinaria,
-          prazo_contestacao_vistoria_dias: 5
-        },
-        analise_detalhada: [
-          {
-            categoria: "Rescisão / Multas / Prazos",
-            severidade: !temTransferencia ? "ATENÇÃO" : "INFORMATIVO",
-            clausula_referencia: "Rescisão e Transferência",
-            texto_original: text.slice(0, 180) + (text.length > 180 ? "..." : ""),
-            diagnostico: "Pela Lei 8.245/91 (art. 4º), a multa deve ser proporcional ao prazo restante e há isenção em caso de transferência de local de trabalho determinada pelo empregador (aviso de 30 dias).",
-            sugestao_redacao: "Em caso de transferência do empregado por determinação do empregador, o locatário poderá rescindir sem multa mediante aviso prévio por escrito de 30 dias."
-          }
-        ]
-      };
-    }
-
-    async function chamarGeminiAPI(textoContrato, apiKey) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(url, {
+  async function callGemini(text, apiKey) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    try {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: `${SYSTEM_PROMPT_MAPS_IMOVEIS}\n\nCONTRATO:\n${textoContrato}` }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: "user", parts: [{ text: `CONTRATO PARA ANÁLISE:\n${text}` }] }],
+          generationConfig: { responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA, temperature: 0.2 },
+        }),
+        signal: controller.signal,
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}${resp.status === 400 || resp.status === 403 ? " (verifique a chave de API)" : ""}`);
       const data = await resp.json();
-      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      return JSON.parse(raw);
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!raw) throw new Error("resposta vazia");
+      const parsed = JSON.parse(raw);
+      if (!parsed.parecer_executivo || !Array.isArray(parsed.analise_detalhada)) throw new Error("resposta fora do formato");
+      return parsed;
+    } catch (err) {
+      if (err.name === "AbortError") throw new Error("tempo esgotado");
+      throw err;
+    } finally { clearTimeout(timer); }
+  }
+
+  const INDICES = [
+    { nome: "IGP-M", re: /\bigp[- ]?m\b/ }, { nome: "IGP-DI", re: /\bigp[- ]?di\b/ },
+    { nome: "IGP-10", re: /\bigp[- ]?10\b/ }, { nome: "IPCA", re: /\bipca\b/ },
+    { nome: "INPC", re: /\binpc\b/ }, { nome: "IPC-FIPE", re: /\bipc[- ]?fipe\b/ },
+    { nome: "IPC", re: /\bipc\b(?![- ]?fipe)/ },
+  ];
+
+  function findSentence(text, patterns) {
+    for (const s of splitSentences(text)) {
+      const n = normalizeText(s);
+      if (patterns.some((p) => p.test(n))) return s.slice(0, 300);
     }
+    return null;
+  }
 
-    function renderRelatorio(res, fonte) {
-      const parecer = res.parecer_executivo || {};
-      const chk = res.checklist_corporativo || {};
-      const itens = res.analise_detalhada || [];
-
-      const badgeMap = {
-        APROVAR: '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">APROVAR</span>',
-        AJUSTAR_ANTES_DE_ASSINAR: '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold">AJUSTAR ANTES DE ASSINAR</span>',
-        REPROVAR: '<span class="px-2.5 py-1 rounded-lg bg-red-100 text-red-800 font-bold">REPROVAR</span>'
-      };
-
-      const box = document.getElementById("analysisBox");
-      document.getElementById("printDate").textContent = "Gerado em: " + new Date().toLocaleString("pt-BR");
-
-      box.classList.remove("hidden");
-      box.innerHTML = `
-        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <div class="flex items-center gap-2">
-            ${badgeMap[parecer.status] || '<span class="font-bold">ANALISADO</span>'}
-            <span class="text-[11px] text-slate-500">${fonte}</span>
-          </div>
-          <button id="printPdfBtn" type="button" class="no-print px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs">
-            <i class="fa-solid fa-file-pdf mr-1"></i> Gerar PDF / Imprimir
-          </button>
-        </div>
-        <p class="font-medium">${parecer.resumo || ""}</p>
-        <div>
-          <div class="font-bold uppercase text-[11px] text-slate-500 mb-1">Principais alertas</div>
-          <ul class="list-disc pl-5 space-y-1">
-            ${(parecer.principais_alertas || []).map((a) => `<li>${a}</li>`).join("")}
-          </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div>Multa proporcional: <strong>${chk.multa_rescisoria_proporcional ? "Sim" : "Não/Conferir"}</strong></div>
-          <div>Transferência empregador: <strong>${chk.clausula_transferencia_empregador ? "Sim" : "Não/Conferir"}</strong></div>
-          <div>Despesas condomínio: <strong>${chk.divisao_despesas_condominiais ? "Ok" : "Conferir"}</strong></div>
-          <div>Contestação vistoria: <strong>${chk.prazo_contestacao_vistoria_dias ?? 5} dias</strong></div>
-        </div>
-        <div class="space-y-2.5">
-          ${itens.map((it) => `
-            <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
-              <div class="font-bold">[${it.severidade || "INFO"}] ${it.clausula_referencia || ""} — ${it.categoria || ""}</div>
-              <blockquote class="italic border-l-2 border-blue-500 pl-2 text-slate-600 dark:text-slate-300">"${it.texto_original || ""}"</blockquote>
-              <div><strong>Diagnóstico:</strong> ${it.diagnostico || ""}</div>
-              ${it.sugestao_redacao ? `<div class="p-2 rounded bg-slate-50 dark:bg-slate-800 font-mono text-[11px] whitespace-pre-wrap">${it.sugestao_redacao}</div>` : ""}
-            </div>
-          `).join("")}
-        </div>
-      `;
-
-      document.getElementById("printPdfBtn").addEventListener("click", () => window.print());
+  function detectIndice(text) {
+    const sentences = splitSentences(text);
+    const encontrados = [];
+    for (const s of sentences) {
+      const sn = normalizeText(s);
+      for (const idx of INDICES) if (idx.re.test(sn) && !encontrados.includes(idx.nome)) encontrados.push(idx.nome);
     }
+    const frase = sentences.find((s) => {
+      const sn = normalizeText(s);
+      return /reajust|correcao anual|atualizacao do valor|atualizado/.test(sn) && INDICES.some((i) => i.re.test(sn));
+    }) || null;
+    const principal = frase ? (INDICES.find((i) => i.re.test(normalizeText(frase)))?.nome || null) : null;
+    let observacao;
+    if (principal) observacao = `Índice ${principal} associado à cláusula de reajuste por palavra-chave. Confirme no texto.`;
+    else if (encontrados.length) observacao = `Índices citados (${encontrados.join(", ")}), mas nenhum associado claramente ao reajuste.`;
+    else observacao = "Nenhum índice identificado no texto.";
+    return {
+      indice_principal: principal,
+      clausula_referencia: frase ? "Cláusula de reajuste (verificar)" : null,
+      periodicidade: frase && /anual|12 meses|doze meses/.test(normalizeText(frase)) ? "anual" : null,
+      outros_indices_citados: encontrados.filter((n) => n !== principal),
+      observacao,
+      _encontrados: encontrados,
+    };
+  }
 
-    async function analyzeContract() {
-      const text = document.getElementById("contractInput").value.trim();
-      if (!text) {
-        showStatus("Cole o texto ou envie um arquivo de contrato antes de analisar.", true);
-        return;
-      }
-      const apiKey = (sessionStorage.getItem(API_KEY_SESSION) || "").trim();
-      showStatus("Analisando contrato...", false);
+  function analyzeLocally(text) {
+    const n = normalizeText(text);
+    const alerts = [];
+    const details = [];
 
-      if (apiKey) {
-        try {
-          const apiRes = await chamarGeminiAPI(text, apiKey);
-          document.getElementById("statusBox").classList.add("hidden");
-          renderRelatorio(apiRes, "Gemini API");
-          return;
-        } catch (err) {
-          showStatus("Falha na API Gemini (" + err.message + "). Exibindo análise local.", true);
-        }
-      } else {
-        document.getElementById("statusBox").classList.add("hidden");
-      }
-
-      renderRelatorio(realizarAnaliseLocal(text), "Análise local (Lei 8.245/91)");
+    const modalidades = [
+      { nome: "caução", re: /\bcaucao\b/ }, { nome: "fiança", re: /\bfianca\b|\bfiador/ },
+      { nome: "seguro-fiança", re: /seguro[- ]fianca/ }, { nome: "título de capitalização", re: /titulo de capitalizacao/ },
+    ];
+    const negacao = /\b(nao|sem|dispens|vedad|proib)/;
+    const usadas = new Set();
+    for (const s of splitSentences(text)) {
+      const sn = normalizeText(s);
+      if (negacao.test(sn) && /garantia|caucao|fianca|fiador/.test(sn)) continue;
+      modalidades.forEach((m) => { if (m.re.test(sn)) usadas.add(m.nome); });
     }
-
-    function calcularReajuste() {
-      const valor = parseFloat(document.getElementById("rValor").value);
-      const indice = document.getElementById("rIndice").value;
-      const pct = parseFloat(document.getElementById("rPercent").value);
-      const out = document.getElementById("reajusteResult");
-      out.classList.remove("hidden");
-
-      if (isNaN(valor) || valor < 0 || isNaN(pct)) {
-        out.innerHTML = '<span class="text-red-600 font-semibold">Preencha o valor do aluguel e o percentual acumulado.</span>';
-        return;
-      }
-
-      const acrescimo = valor * (pct / 100);
-      const novoValor = valor + acrescimo;
-      out.innerHTML = `
-        <div><strong>Índice:</strong> ${indice} (${pct.toFixed(2)}%)</div>
-        <div><strong>Diferença:</strong> R$ ${acrescimo.toFixed(2)}</div>
-        <div><strong>Novo aluguel estimado:</strong> R$ ${novoValor.toFixed(2)}</div>
-      `;
-    }
-
-    function renderView() {
-      let session = null;
-      try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (e) {}
-
-      const authView = document.getElementById("authView");
-      const appView = document.getElementById("appView");
-      const userBox = document.getElementById("userHeaderBox");
-
-      if (session && session.email) {
-        authView.classList.add("hidden");
-        appView.classList.remove("hidden");
-        userBox.classList.remove("hidden");
-        userBox.classList.add("flex");
-        document.getElementById("headerUserName").textContent = session.name || "Usuário";
-        document.getElementById("headerUserEmail").textContent = session.email;
-        loadApiKeyUI();
-        updateCharCount();
-      } else {
-        authView.classList.remove("hidden");
-        appView.classList.add("hidden");
-        userBox.classList.add("hidden");
-        userBox.classList.remove("flex");
-      }
-    }
-
-    function initApp() {
-      applyTheme(localStorage.getItem(THEME_KEY) || "light");
-
-      document.getElementById("themeToggleBtn").addEventListener("click", () => {
-        applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
-      });
-      document.getElementById("tabLogin").addEventListener("click", () => setAuthTab("login"));
-      document.getElementById("tabRegister").addEventListener("click", () => setAuthTab("register"));
-      document.getElementById("loginForm").addEventListener("submit", doLogin);
-      document.getElementById("registerForm").addEventListener("submit", doRegister);
-      document.getElementById("logoutBtn").addEventListener("click", logoutUser);
-
-      document.getElementById("navAnalise").addEventListener("click", () => setActiveNav("analise"));
-      document.getElementById("navCalc").addEventListener("click", () => setActiveNav("calc"));
-
-      document.getElementById("saveApiBtn").addEventListener("click", () => {
-        const key = document.getElementById("apiKeyInput").value.trim();
-        if (key) sessionStorage.setItem(API_KEY_SESSION, key);
-        else sessionStorage.removeItem(API_KEY_SESSION);
-        loadApiKeyUI();
-      });
-      document.getElementById("clearApiBtn").addEventListener("click", () => {
-        sessionStorage.removeItem(API_KEY_SESSION);
-        loadApiKeyUI();
-      });
-
-      document.getElementById("contractFileInput").addEventListener("change", handleFileUpload);
-      document.getElementById("contractInput").addEventListener("input", updateCharCount);
-      document.getElementById("analyzeBtn").addEventListener("click", analyzeContract);
-      document.getElementById("clearBtn").addEventListener("click", clearContract);
-      document.getElementById("calcReajusteBtn").addEventListener("click", calcularReajuste);
-
-      renderView();
-    }
-
-    window.addEventListener("error", (ev) => {
-      const fe = document.getElementById("fatalError");
-      if (fe) {
-        fe.classList.remove("hidden");
-        fe.textContent = "Erro de script: " + (ev.message || "falha inesperada");
-      }
+    const garantiaCritica = usadas.size >= 2;
+    if (garantiaCritica) alerts.push(`Mais de uma modalidade de garantia citada (${[...usadas].join(", ")}). Art. 37 veda a cumulação.`);
+    details.push({
+      categoria: "Garantias",
+      severidade: garantiaCritica ? "CRÍTICO" : usadas.size ? "INFORMATIVO" : "ATENÇÃO",
+      clausula_referencia: "Cláusula de garantia (verificar)",
+      texto_original: findSentence(text, [/caucao|fianca|fiador|garantia/]) || "Nenhuma cláusula de garantia localizada.",
+      diagnostico: garantiaCritica
+        ? "Duas ou mais modalidades de garantia. O art. 37 veda a exigência de mais de uma. Confirme se é exigência real."
+        : usadas.size ? "Uma modalidade de garantia identificada. Confirme valores e condições."
+        : "Nenhuma modalidade de garantia identificada. Verifique se o contrato a menciona de outra forma.",
+      sugestao_redacao: garantiaCritica ? "Manter apenas uma modalidade de garantia (caução ou fiança) na minuta." : "",
     });
 
-    initApp();
-  </script>
+    const multaSentence = findSentence(text, [/multa/]);
+    const temTransferencia = /transferencia|remocao|transferido|transferida/.test(n) && /empregador/.test(n);
+    if (!temTransferencia) alerts.push("Não foi localizada cláusula de isenção de multa por transferência de local de trabalho (art. 4º).");
+    details.push({
+      categoria: "Rescisão / Multas / Prazos",
+      severidade: temTransferencia ? "INFORMATIVO" : "ATENÇÃO",
+      clausula_referencia: "Cláusula de rescisão (verificar)",
+      texto_original: multaSentence || "Nenhuma menção a multa localizada.",
+      diagnostico: temTransferencia
+        ? "Há menção a transferência determinada pelo empregador. Confirme o aviso prévio de 30 dias (art. 4º)."
+        : "Não foi localizada isenção de multa por transferência. Pelo art. 4º da Lei 8.245/91, ela existe se a remoção for determinada pelo empregador, com aviso de 30 dias.",
+      sugestao_redacao: temTransferencia ? "" : "Em caso de transferência do LOCATÁRIO para outra localidade por determinação do empregador, ele ficará isento da multa rescisória, mediante notificação escrita com antecedência mínima de 30 (trinta) dias.",
+    });
+
+    const temExtra = /extraordinari|fundo de reserva/.test(n);
+    if (temExtra) alerts.push("Verificar a divisão de despesas extraordinárias e fundo de reserva.");
+    details.push({
+      categoria: "Condomínio",
+      severidade: temExtra ? "ATENÇÃO" : "INFORMATIVO",
+      clausula_referencia: "Cláusula de despesas (verificar)",
+      texto_original: findSentence(text, [/extraordinari|fundo de reserva|condominio/]) || "Nenhuma menção a condomínio localizada.",
+      diagnostico: temExtra
+        ? "Há menção a despesas extraordinárias ou fundo de reserva. Pelo art. 22, X, o locatário paga as ordinárias. Confirme a divisão das extraordinárias."
+        : "Não foi localizada divisão clara de despesas de condomínio.",
+      sugestao_redacao: "",
+    });
+
+    const vistoriaSentence = findSentence(text, [/vistoria/]);
+    const diasMatch = vistoriaSentence ? normalizeText(vistoriaSentence).match(/(\d+)\s*(?:\([^)]*\)\s*)?dias/) : null;
+    const prazoVistoria = diasMatch ? parseInt(diasMatch[1], 10) : null;
+    details.push({
+      categoria: "Vistoria",
+      severidade: prazoVistoria ? "INFORMATIVO" : "ATENÇÃO",
+      clausula_referencia: "Cláusula de vistoria (verificar)",
+      texto_original: vistoriaSentence || "Nenhuma cláusula de vistoria localizada.",
+      diagnostico: prazoVistoria ? `Prazo de contestação identificado: ${prazoVistoria} dias.` : "Prazo de vistoria não identificado no texto.",
+      sugestao_redacao: "",
+    });
+
+    const idx = detectIndice(text);
+    if (!idx.indice_principal && idx._encontrados.length === 0) alerts.push("Nenhum índice de reajuste identificado. Verifique a cláusula de reajuste.");
+    else if (idx._encontrados.length > 1) alerts.push(`Mais de um índice citado (${idx._encontrados.join(", ")}). Confirme qual se aplica ao reajuste.`);
+    delete idx._encontrados;
+
+    let status = "REVISAR_MANUALMENTE";
+    if (garantiaCritica || !temTransferencia || temExtra) status = "AJUSTAR_ANTES_DE_ASSINAR";
+    else if (usadas.size && temTransferencia) status = "APROVAR";
+    if (!alerts.length) alerts.push("Nenhum ponto de atenção óbvio por palavra-chave. Leia o contrato integralmente.");
+
+    return {
+      parecer_executivo: {
+        status,
+        resumo: "Análise por palavras-chave (sem IA). Ela localiza termos e não interpreta o contexto jurídico.",
+        principais_alertas: alerts,
+      },
+      checklist_corporativo: {
+        multa_rescisoria_proporcional: /proporcional/.test(n) ? true : (multaSentence ? false : null),
+        clausula_transferencia_empregador: temTransferencia,
+        divisao_despesas_condominiais: null,
+        prazo_contestacao_vistoria_dias: prazoVistoria,
+      },
+      indice_reajuste: idx,
+      analise_detalhada: details,
+    };
+  }
+
+  // ---------- 10. Renderização ----------
+  let currentSuggestions = [];
+  const yn = (v, y = "✅ Sim", n = "❌ Não") => (v === true ? y : v === false ? n : "⚠️ Não localizado");
+
+  function renderIdx(idx) {
+    if (!idx) return `<div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800"><h3 class="text-xs font-bold uppercase text-slate-500 mb-1">📈 Índice de Reajuste</h3>⚠️ Não foi possível identificar o índice.</div>`;
+    const outros = Array.isArray(idx.outros_indices_citados) ? idx.outros_indices_citados : [];
+    return `
+      <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+        <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">📈 Índice de Reajuste</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>Índice principal: <strong>${idx.indice_principal ? escapeHtml(idx.indice_principal) : "⚠️ Não definido no contrato"}</strong></div>
+          <div>Periodicidade: <strong>${idx.periodicidade ? escapeHtml(idx.periodicidade) : "⚠️ Não localizada"}</strong></div>
+          <div>Cláusula: <strong>${idx.clausula_referencia ? escapeHtml(idx.clausula_referencia) : "⚠️ Não localizada"}</strong></div>
+          <div>Outros índices: <strong>${outros.length ? outros.map(escapeHtml).join(", ") : "Nenhum"}</strong></div>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(idx.observacao || "")}</p>
+      </div>`;
+  }
+
+  function renderReport(report, sourceLabel) {
+    const parecer = report.parecer_executivo || {};
+    const checklist = report.checklist_corporativo || {};
+    const analises = Array.isArray(report.analise_detalhada) ? report.analise_detalhada : [];
+    const STATUS = {
+      APROVAR: ["🟢 APROVAR", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"],
+      AJUSTAR_ANTES_DE_ASSINAR: ["🟡 AJUSTAR ANTES DE ASSINAR", "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"],
+      REPROVAR: ["🔴 REPROVAR / RISCO ELEVADO", "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"],
+      REVISAR_MANUALMENTE: ["⚪ REVISAR MANUALMENTE", "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"],
+    };
+    const [stLabel, stCls] = STATUS[parecer.status] || STATUS.REVISAR_MANUALMENTE;
+    currentSuggestions = [];
+
+    const cards = analises.map((item) => {
+      const badge = item.severidade === "CRÍTICO" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+        : item.severidade === "ATENÇÃO" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+        : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300";
+      let sug = "";
+      if (item.sugestao_redacao) {
+        const i = currentSuggestions.push(String(item.sugestao_redacao)) - 1;
+        sug = `<div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-xs">💡 Sugestão para minuta / e-mail</span>
+            <button type="button" data-copy-idx="${i}" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
+          </div>
+          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words">${escapeHtml(item.sugestao_redacao)}</pre></div>`;
+      }
+      return `<div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge}">${escapeHtml(item.severidade)}</span>
+          <span class="font-bold text-xs">${escapeHtml(item.clausula_referencia)}</span>
+          <span class="text-slate-400 text-xs">• ${escapeHtml(item.categoria)}</span>
+        </div>
+        <blockquote class="italic border-l-2 border-blue-500 pl-3">“${escapeHtml(item.texto_original)}”</blockquote>
+        <div class="text-xs"><strong>Diagnóstico:</strong> ${escapeHtml(item.diagnostico)}</div>
+        ${sug}</div>`;
+    }).join("");
+
+    $("analysisBox").innerHTML = `
+      <div class="flex flex-wrap justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3 gap-2">
+        <span class="px-2.5 py-1 rounded-lg font-bold ${stCls}">${stLabel}</span>
+        <div class="flex items-center gap-2 no-print">
+          <span class="text-[11px] text-slate-500">${escapeHtml(sourceLabel)}</span>
+          <button type="button" id="printBtn" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs">Imprimir / Salvar PDF</button>
+        </div>
+      </div>
+      <div><h3 class="text-xs font-bold uppercase text-slate-500 mb-1">Resumo Executivo</h3>
+        <p class="font-medium">${escapeHtml(parecer.resumo)}</p></div>
+      <div><h3 class="text-xs font-bold uppercase text-slate-500 mb-1">🚨 Principais Alertas</h3>
+        <ul class="list-disc pl-5 space-y-1">${(parecer.principais_alertas || []).map((a) => `<li>${escapeHtml(a)}</li>`).join("") || "<li>Nenhum alerta.</li>"}</ul></div>
+      <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+        <h3 class="text-xs font-bold uppercase text-slate-500 mb-1">📋 Checklist (Lei 8.245/91)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>Multa proporcional: <strong>${yn(checklist.multa_rescisoria_proporcional)}</strong></div>
+          <div>Cláusula de transferência: <strong>${yn(checklist.clausula_transferencia_empregador)}</strong></div>
+          <div>Despesas de condomínio: <strong>${yn(checklist.divisao_despesas_condominiais, "✅ Correta", "❌ Requer revisão")}</strong></div>
+          <div>Prazo da vistoria: <strong>${checklist.prazo_contestacao_vistoria_dias != null ? escapeHtml(checklist.prazo_contestacao_vistoria_dias) + " dias" : "⚠️ Não localizado"}</strong></div>
+        </div></div>
+      ${renderIdx(report.indice_reajuste)}
+      <div class="space-y-3 pt-2"><h3 class="text-xs font-bold uppercase text-slate-500">🔍 Análise Detalhada</h3>${cards || "<p>Nenhuma cláusula analisada.</p>"}</div>
+      <p class="text-[11px] text-slate-500 border-t border-slate-200 dark:border-slate-800 pt-3">Triagem automatizada. Não substitui parecer de advogado.</p>`;
+    $("analysisBox").classList.remove("hidden");
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch {}
+      document.body.removeChild(ta); return ok;
+    }
+  }
+
+  async function analyzeContract() {
+    const text = $("contractInput").value.trim();
+    if (!text) return showStatus("Envie um arquivo ou cole o texto do contrato antes de analisar.", "warn");
+    const btn = $("analyzeBtn");
+    btn.disabled = true;
+    try {
+      const apiKey = session.get(KEYS.apiKey) || "";
+      if (apiKey) {
+        try {
+          const report = await callGemini(text, apiKey);
+          renderReport(report, "Análise por IA (Gemini)");
+          showStatus("Análise concluída pela IA.", "ok");
+          return;
+        } catch (err) {
+          showStatus(`A IA não respondeu (${err.message}). Exibindo a análise local.`, "error");
+        }
+      } else {
+        showStatus("Sem chave de API: usando análise local por palavras-chave.", "info");
+      }
+      renderReport(analyzeLocally(text), "Análise local (sem IA)");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---------- 11. Tela ----------
+  function renderView() {
+    const user = parseJsonSafe(session.get(KEYS.session), null);
+    const loggedIn = !!(user && user.email);
+    $("authView").classList.toggle("hidden", loggedIn);
+    $("appView").classList.toggle("hidden", !loggedIn);
+    $("userHeaderBox").classList.toggle("hidden", !loggedIn);
+    $("userHeaderBox").classList.toggle("flex", loggedIn);
+    if (loggedIn) {
+      $("headerUserName").textContent = user.name || "";
+      $("headerUserEmail").textContent = user.email;
+      loadApiKeyUI();
+      setMainTab("analise");
+    }
+  }
+
+  // ---------- 12. Inicialização ----------
+  function bind(id, evt, fn) { const el = $(id); if (el) el.addEventListener(evt, fn); }
+  function bindEvents() {
+    bind("themeToggleBtn", "click", () => applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark"));
+    bind("tabLogin", "click", () => setAuthTab("login"));
+    bind("tabRegister", "click", () => setAuthTab("register"));
+    bind("loginForm", "submit", (e) => handleLogin(e).catch((err) => showAuthMessage("Erro: " + err.message)));
+    bind("registerForm", "submit", (e) => handleRegister(e).catch((err) => showAuthMessage("Erro: " + err.message)));
+    bind("logoutBtn", "click", () => { session.remove(KEYS.session); renderView(); });
+    bind("navAnalise", "click", () => setMainTab("analise"));
+    bind("navCalc", "click", () => setMainTab("calc"));
+    bind("saveApiBtn", "click", saveApiKey);
+    bind("clearApiBtn", "click", clearApiKey);
+    bind("contractFileInput", "change", handleFileUpload);
+    bind("contractInput", "input", updateCharCount);
+    bind("analyzeBtn", "click", analyzeContract);
+    bind("clearBtn", "click", clearAll);
+    bind("calcReajusteBtn", "click", calcReajusteUI);
+    bind("calcMultaBtn", "click", calcMultaUI);
+    bind("analysisBox", "click", async (e) => {
+      const copy = e.target.closest("[data-copy-idx]");
+      if (copy) {
+        const ok = await copyText(currentSuggestions[Number(copy.dataset.copyIdx)] ?? "");
+        copy.textContent = ok ? "Copiado!" : "Falhou";
+        setTimeout(() => (copy.textContent = "Copiar"), 2000);
+        return;
+      }
+      if (e.target.closest("#printBtn")) {
+        $("printDate").textContent = `Gerado em ${new Date().toLocaleString("pt-BR")} · v${APP_VERSION}`;
+        window.print();
+      }
+    });
+  }
+
+  async function init() {
+    applyTheme(local.get(KEYS.theme) === "dark" ? "dark" : "light");
+    setAuthTab("login");
+    bindEvents();
+    renderView();
+    try { await migrateLegacyUsers(); } catch (err) { showFatal("migração: " + err.message); }
+  }
+
+  init();
+})();
+</script>
 </body>
 </html>
