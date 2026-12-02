@@ -1,1 +1,176 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>MAPS imóveis — Calculadoras</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <h1 class="text-lg font-bold">MAPS <span class="text-blue-600">imóveis</span> · Calculadoras</h1>
+      <a href="index.html" class="text-xs font-semibold text-blue-600 hover:underline">← Voltar à análise</a>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto p-4 space-y-6">
+
+    <div class="p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200">
+      <strong>Aviso:</strong> as contas são estimativas para orientar a negociação. Os percentuais e
+      valores devem ser conferidos com o contrato e com a imobiliária. Não substitui parecer de advogado.
+    </div>
+
+    <!-- REAJUSTE -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <h2 class="text-base font-bold">📈 Calculadora de reajuste</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Informe o percentual acumulado do índice no período (ex.: IGP-M dos últimos 12 meses).
+        Os índices mudam todo mês: consulte o valor oficial no órgão responsável antes de calcular.
+      </p>
+      <form id="formReajuste" class="grid grid-cols-1 sm:grid-cols-3 gap-3" novalidate>
+        <div>
+          <label for="rValor" class="block text-xs font-semibold mb-1">Aluguel atual (R$)</label>
+          <input id="rValor" type="number" min="0" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label for="rIndice" class="block text-xs font-semibold mb-1">Índice (apenas referência)</label>
+          <select id="rIndice" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+            <option>IGP-M</option><option>IPCA</option><option>INPC</option><option>IGP-DI</option><option>IPC-FIPE</option><option>Outro</option>
+          </select>
+        </div>
+        <div>
+          <label for="rPercent" class="block text-xs font-semibold mb-1">Variação acumulada (%)</label>
+          <input id="rPercent" type="number" step="0.0001" required placeholder="Ex.: 5.23" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="sm:col-span-3">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Calcular reajuste</button>
+        </div>
+      </form>
+      <div id="resReajuste" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
+    </section>
+
+    <!-- MULTA PROPORCIONAL -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <h2 class="text-base font-bold">📉 Simulação de multa rescisória proporcional</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Pelo art. 4º da Lei 8.245/91, quando o locatário devolve o imóvel antes do fim do prazo, a multa
+        pactuada é proporcional ao tempo que faltava para o término. O cálculo abaixo usa dias corridos.
+        Confirme no contrato se a multa foi fixada em valor ou em número de aluguéis.
+      </p>
+      <form id="formMulta" class="grid grid-cols-1 sm:grid-cols-2 gap-3" novalidate>
+        <div>
+          <label for="mInicio" class="block text-xs font-semibold mb-1">Início do contrato</label>
+          <input id="mInicio" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label for="mFim" class="block text-xs font-semibold mb-1">Fim do contrato (prazo)</label>
+          <input id="mFim" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label for="mSaida" class="block text-xs font-semibold mb-1">Data prevista de devolução do imóvel</label>
+          <input id="mSaida" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label for="mMulta" class="block text-xs font-semibold mb-1">Multa integral pactuada (R$)</label>
+          <input id="mMulta" type="number" min="0" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Simular multa</button>
+        </div>
+      </form>
+      <div id="resMulta" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
+    </section>
+
+    <div id="erro" class="hidden p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"></div>
+  </main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  function showError(msg) {
+    const box = $("erro");
+    box.textContent = msg;
+    box.classList.remove("hidden");
+  }
+  function hideError() { $("erro").classList.add("hidden"); }
+
+  // Reajuste: novo valor = valor atual × (1 + percentual / 100)
+  // Arredondamento apenas na exibição, para não acumular erro.
+  function calcularReajuste(valorAtual, percentual) {
+    const novo = valorAtual * (1 + percentual / 100);
+    return { novo, diferenca: novo - valorAtual };
+  }
+
+  // Multa proporcional: multa × (dias restantes / dias do prazo total)
+  // Dias restantes = da data de devolução até o fim. Usa UTC para evitar erro de fuso.
+  function calcularMultaProporcional(inicio, fim, saida, multaIntegral) {
+    const DIA = 86400000;
+    const t = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    const totalDias = Math.round((t(fim) - t(inicio)) / DIA);
+    const restantes = Math.round((t(fim) - t(saida)) / DIA);
+    if (totalDias <= 0) throw new Error("O fim do contrato deve ser posterior ao início.");
+    if (restantes < 0) throw new Error("A data de devolução é posterior ao fim do contrato: não há multa rescisória a calcular.");
+    const proporcao = restantes / totalDias;
+    return { totalDias, restantes, proporcao, valor: multaIntegral * proporcao };
+  }
+
+  function parseDate(str) {
+    if (!str) return null;
+    const [y, m, d] = str.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  $("formReajuste").addEventListener("submit", (e) => {
+    e.preventDefault();
+    hideError();
+    const valor = parseFloat($("rValor").value);
+    const pct = parseFloat($("rPercent").value);
+    if (!(valor >= 0) || Number.isNaN(pct)) return showError("Informe o valor do aluguel e o percentual.");
+
+    const r = calcularReajuste(valor, pct);
+    const box = $("resReajuste");
+    box.innerHTML = `
+      <div>Novo aluguel: <strong>${brl(r.novo)}</strong></div>
+      <div>Acréscimo mensal: <strong>${brl(r.diferenca)}</strong></div>
+      <div class="text-xs text-slate-500 dark:text-slate-400">Índice informado: ${$("rIndice").value} · ${pct.toLocaleString("pt-BR")}%.
+      Confirme o percentual oficial e a data-base do contrato.</div>`;
+    box.classList.remove("hidden");
+  });
+
+  $("formMulta").addEventListener("submit", (e) => {
+    e.preventDefault();
+    hideError();
+    try {
+      const inicio = parseDate($("mInicio").value);
+      const fim = parseDate($("mFim").value);
+      const saida = parseDate($("mSaida").value);
+      const multa = parseFloat($("mMulta").value);
+      if (!inicio || !fim || !saida || !(multa >= 0)) throw new Error("Preencha todas as datas e o valor da multa.");
+
+      const r = calcularMultaProporcional(inicio, fim, saida, multa);
+      const box = $("resMulta");
+      box.innerHTML = `
+        <div>Multa proporcional estimada: <strong>${brl(r.valor)}</strong></div>
+        <div>Dias restantes do contrato: <strong>${r.restantes}</strong> de ${r.totalDias} (${(r.proporcao * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">Verifique se o contrato prevê outras regras (ex.: multa fixada em aluguéis, exceções de transferência de trabalho com aviso de 30 dias).</div>`;
+      box.classList.remove("hidden");
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  // Tema acompanha o app principal
+  try {
+    if (localStorage.getItem("maps_imoveis_theme_v2") === "dark") document.documentElement.classList.add("dark");
+  } catch {}
+})();
+</script>
+</body>
+</html>
