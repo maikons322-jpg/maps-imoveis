@@ -4,24 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>MAPS imóveis v2.2.0</title>
+  <title>MAPS imóveis v2.2.1</title>
 
-  <!-- Tema aplicado antes da renderização (evita "flash" de tema errado) -->
   <script>
     (function () {
       try {
-        var t = localStorage.getItem("maps_imoveis_theme_v2");
-        if (t === "dark") document.documentElement.classList.add("dark");
+        if (localStorage.getItem("maps_imoveis_theme_v2") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
       } catch (e) {}
     })();
   </script>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
-
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-
-  <!-- Bibliotecas de leitura de arquivos (versões fixas) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -31,21 +28,18 @@
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
-      #printArea { position: absolute; left: 0; top: 0; width: 100%; background: white !important; color: black !important; padding: 0; }
+      #printArea { position: absolute; left: 0; top: 0; width: 100%; background: white !important; color: black !important; }
       .no-print { display: none !important; }
       .print-only { display: block !important; margin-bottom: 12px; }
-      .print-only h2 { font-size: 16px; font-weight: bold; }
-      .print-only p { font-size: 11px; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
 
-  <!-- CABEÇALHO -->
   <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 no-print">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="bg-blue-600 text-white w-10 h-10 shrink-0 rounded-xl flex items-center justify-center shadow" aria-hidden="true">
+        <div class="bg-blue-600 text-white w-10 h-10 shrink-0 rounded-xl flex items-center justify-center shadow">
           <i class="fa-solid fa-building-shield"></i>
         </div>
         <div class="min-w-0">
@@ -53,159 +47,132 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Lei do Inquilinato &amp; Alojamento Corporativo</p>
         </div>
       </div>
-
       <div class="flex items-center gap-2 shrink-0">
-        <button id="themeToggleBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="Alternar tema claro/escuro">
-          <i id="themeIcon" class="fa-solid fa-moon mr-1" aria-hidden="true"></i>
-          <span id="themeLabel">Escuro</span>
+        <button id="themeToggleBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+          <i id="themeIcon" class="fa-solid fa-moon mr-1"></i><span id="themeLabel">Escuro</span>
         </button>
-
         <div id="userHeaderBox" class="hidden items-center gap-2">
           <div class="text-right hidden sm:block">
             <div id="headerUserName" class="text-xs font-bold"></div>
             <div id="headerUserEmail" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
           </div>
-          <button id="logoutBtn" type="button" class="px-3 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/50 transition">
-            Sair
-          </button>
+          <button id="logoutBtn" type="button" class="px-3 py-2 rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold">Sair</button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- LOGIN / CADASTRO -->
+  <div id="fatalError" class="hidden m-4 p-3 rounded-xl text-xs font-semibold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" role="alert"></div>
+
   <main id="authView" class="flex-1 flex items-center justify-center p-4 no-print">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg p-6">
       <div class="text-center mb-5">
         <h2 class="text-xl font-bold">Acesso ao Sistema</h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Contas armazenadas apenas neste navegador</p>
       </div>
-
-      <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-5" role="tablist">
-        <button id="tabLogin" type="button" role="tab" class="py-2 rounded-lg text-xs font-bold">Entrar</button>
-        <button id="tabRegister" type="button" role="tab" class="py-2 rounded-lg text-xs font-bold">Criar Conta</button>
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-5">
+        <button id="tabLogin" type="button" class="py-2 rounded-lg text-xs font-bold">Entrar</button>
+        <button id="tabRegister" type="button" class="py-2 rounded-lg text-xs font-bold">Criar Conta</button>
       </div>
 
-      <form id="loginForm" class="space-y-3" novalidate>
+      <form id="loginForm" class="space-y-3">
         <div>
           <label for="loginEmail" class="block text-xs font-semibold mb-1">E-mail</label>
-          <input id="loginEmail" type="email" autocomplete="email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="loginEmail" type="email" autocomplete="email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label for="loginPass" class="block text-xs font-semibold mb-1">Senha</label>
-          <input id="loginPass" type="password" autocomplete="current-password" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="loginPass" type="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition shadow">Entrar</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">Entrar</button>
       </form>
 
-      <form id="registerForm" class="space-y-3 hidden" novalidate>
+      <form id="registerForm" class="space-y-3 hidden">
         <div>
           <label for="regName" class="block text-xs font-semibold mb-1">Nome completo</label>
-          <input id="regName" type="text" autocomplete="name" required placeholder="Seu nome" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="regName" type="text" autocomplete="name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label for="regEmail" class="block text-xs font-semibold mb-1">E-mail</label>
-          <input id="regEmail" type="email" autocomplete="email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="regEmail" type="email" autocomplete="email" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
         <div>
           <label for="regPass" class="block text-xs font-semibold mb-1">Senha (mín. 6 caracteres)</label>
-          <input id="regPass" type="password" autocomplete="new-password" minlength="6" required placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="regPass" type="password" autocomplete="new-password" minlength="6" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition shadow">Criar Conta</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">Criar Conta</button>
       </form>
 
       <div id="authMessage" class="hidden mt-4 p-3 rounded-xl text-xs font-semibold" role="alert"></div>
     </div>
   </main>
 
-  <!-- PAINEL PRINCIPAL -->
   <main id="appView" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 space-y-4">
-
-    <!-- NAVEGAÇÃO ENTRE ABAS -->
-    <nav class="no-print flex gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5 shadow-sm" role="tablist" aria-label="Seções do aplicativo">
-      <button id="navAnalise" type="button" role="tab" class="flex-1 py-2 rounded-xl text-xs font-bold">
-        <i class="fa-solid fa-magnifying-glass mr-1" aria-hidden="true"></i> Análise de Contrato
+    <nav class="no-print flex gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5">
+      <button id="navAnalise" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold">
+        <i class="fa-solid fa-magnifying-glass mr-1"></i> Análise de Contrato
       </button>
-      <button id="navCalc" type="button" role="tab" class="flex-1 py-2 rounded-xl text-xs font-bold">
-        <i class="fa-solid fa-calculator mr-1" aria-hidden="true"></i> Calculadoras
+      <button id="navCalc" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold">
+        <i class="fa-solid fa-calculator mr-1"></i> Calculadoras
       </button>
     </nav>
 
-    <!-- ===== ABA: ANÁLISE DE CONTRATO ===== -->
     <div id="viewAnalise" class="space-y-4">
-
-      <!-- AVISO LEGAL -->
       <div class="no-print p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
         <strong>Aviso:</strong> esta ferramenta é um apoio de triagem e <strong>não substitui parecer de advogado</strong>.
-        Os resultados podem conter erros. Antes de assinar, valide as cláusulas com profissional habilitado (OAB).
-        Não envie documentos pessoais (CPF, RG, dados bancários) se não for necessário.
+        Valide as cláusulas com profissional habilitado (OAB). Não envie documentos pessoais se não for necessário.
       </div>
 
-      <!-- CONFIGURAÇÃO DE API -->
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm no-print">
         <div class="flex flex-col sm:flex-row sm:items-end gap-3">
           <div class="flex-1">
-            <label for="apiKeyInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">
-              Chave de API (Gemini)
-            </label>
-            <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Cole sua chave do Gemini" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <label for="apiKeyInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Chave de API (Gemini)</label>
+            <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Cole sua chave do Gemini" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           </div>
           <div class="flex gap-2">
-            <button id="saveApiBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow">Salvar na sessão</button>
-            <button id="clearApiBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Limpar</button>
+            <button id="saveApiBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Salvar na sessão</button>
+            <button id="clearApiBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Limpar</button>
           </div>
         </div>
         <p id="apiStatusText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Nenhuma chave salva: será usada a análise local.</p>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-          A chave fica apenas na sessão do navegador (some ao fechar a aba). Não use a chave de produção de outras pessoas.
-        </p>
       </section>
 
-      <!-- UPLOAD E ANÁLISE -->
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="no-print">
-          <h2 class="text-base font-bold flex items-center gap-2">
-            <i class="fa-solid fa-file-arrow-up text-blue-600" aria-hidden="true"></i> Upload do Contrato (PDF, Word ou Excel)
-          </h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tamanho máximo: 15 MB. Você também pode colar o texto diretamente abaixo.</p>
+          <h2 class="text-base font-bold">Upload do Contrato (PDF, Word ou Excel)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tamanho máximo: 15 MB. Você também pode colar o texto abaixo.</p>
         </div>
 
-        <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/50 dark:hover:bg-slate-800 transition no-print">
+        <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-6 text-center no-print">
           <input type="file" id="contractFileInput" accept=".pdf,.docx,.xlsx,.xls" class="hidden" />
           <label for="contractFileInput" class="cursor-pointer flex flex-col items-center gap-2">
-            <div class="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl" aria-hidden="true">
-              <i class="fa-solid fa-cloud-arrow-up"></i>
-            </div>
-            <span class="text-xs font-bold text-blue-600 dark:text-blue-400">Clique para selecionar o arquivo</span>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">Formatos: PDF, DOCX (Word), XLSX/XLS (Excel)</span>
+            <i class="fa-solid fa-cloud-arrow-up text-blue-600 text-xl"></i>
+            <span class="text-xs font-bold text-blue-600">Clique para selecionar o arquivo</span>
+            <span class="text-[11px] text-slate-500">PDF, DOCX (Word), XLSX/XLS (Excel)</span>
           </label>
         </div>
 
         <div id="statusBox" class="hidden p-3 rounded-xl text-xs font-semibold no-print" role="status"></div>
-
-        <div id="fileLoadingStatus" class="hidden text-xs font-semibold text-blue-600 dark:text-blue-400 items-center gap-2 no-print">
-          <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Extraindo texto do arquivo...
+        <div id="fileLoadingStatus" class="hidden text-xs font-semibold text-blue-600 items-center gap-2 no-print">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Extraindo texto do arquivo...
         </div>
 
         <div class="no-print">
           <div class="flex justify-between items-center mb-1 gap-2">
             <label for="contractInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Texto do Contrato</label>
-            <span id="fileNameBadge" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Nenhum arquivo carregado</span>
+            <span id="fileNameBadge" class="text-[11px] text-slate-500 truncate">Nenhum arquivo carregado</span>
           </div>
-          <textarea id="contractInput" rows="8" placeholder="O texto do arquivo aparecerá aqui, ou cole o texto manualmente..." class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          <p id="charCount" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1"></p>
+          <textarea id="contractInput" rows="8" placeholder="O texto aparecerá aqui, ou cole manualmente..." class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"></textarea>
+          <p id="charCount" class="text-[11px] text-slate-500 mt-1"></p>
         </div>
 
         <div class="flex flex-wrap gap-2 no-print">
-          <button id="analyzeBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold transition shadow">
-            <i class="fa-solid fa-magnifying-glass mr-1" aria-hidden="true"></i> Analisar Contrato
+          <button id="analyzeBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">
+            <i class="fa-solid fa-magnifying-glass mr-1"></i> Analisar Contrato
           </button>
-          <button id="clearBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            Limpar
-          </button>
+          <button id="clearBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Limpar</button>
         </div>
 
-        <!-- ÁREA DE RESULTADO / IMPRESSÃO -->
         <div id="printArea">
           <div class="print-only">
             <h2>MAPS imóveis — Relatório de análise contratual</h2>
@@ -217,55 +184,24 @@
       </section>
     </div>
 
-    <!-- ===== ABA: CALCULADORAS ===== -->
     <div id="viewCalc" class="hidden space-y-4">
-
       <div class="p-3.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200">
-        <strong>Aviso:</strong> as contas são estimativas para orientar a negociação. Os percentuais e
-        valores devem ser conferidos com o contrato e com a imobiliária. Não substitui parecer de advogado.
+        <strong>Aviso:</strong> as contas são estimativas para orientar a negociação. Confira os valores com o contrato e a imobiliária. Não substitui parecer de advogado.
       </div>
 
-      <!-- REAJUSTE -->
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-        <h2 class="text-base font-bold">📈 Calculadora de reajuste</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
-          Informe o percentual acumulado do índice no período (ex.: IGP-M dos últimos 12 meses).
-          Os índices mudam todo mês: consulte o valor oficial no órgão responsável antes de calcular.
-        </p>
-        <form id="formReajuste" class="grid grid-cols-1 sm:grid-cols-3 gap-3" novalidate>
+        <h2 class="text-base font-bold">Calculadora de reajuste</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Informe o percentual acumulado do índice no período. Consulte o valor oficial antes de calcular.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label for="rValor" class="block text-xs font-semibold mb-1">Aluguel atual (R$)</label>
-            <input id="rValor" type="number" min="0" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+            <input id="rValor" type="number" min="0" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
           </div>
           <div>
-            <label for="rIndice" class="block text-xs font-semibold mb-1">Índice (apenas referência)</label>
+            <label for="rIndice" class="block text-xs font-semibold mb-1">Índice (referência)</label>
             <select id="rIndice" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
               <option>IGP-M</option><option>IPCA</option><option>INPC</option><option>IGP-DI</option><option>IPC-FIPE</option><option>Outro</option>
             </select>
           </div>
           <div>
-            <label for="rPercent" class="block text-xs font-semibold mb-1">Variação acumulada (%)</label>
-            <input id="rPercent" type="number" step="0.0001" required placeholder="Ex.: 5.23" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-          </div>
-          <div class="sm:col-span-3">
-            <button id="calcReajusteBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Calcular reajuste</button>
-          </div>
-        </form>
-        <div id="resReajuste" class="hidden text-sm space-y-1 p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900"></div>
-      </section>
-
-      <!-- MULTA PROPORCIONAL -->
-      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-        <h2 class="text-base font-bold">📉 Simulação de multa rescisória proporcional</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
-          Pelo art. 4º da Lei 8.245/91, quando o locatário devolve o imóvel antes do fim do prazo, a multa
-          pactuada é proporcional ao tempo que faltava para o término. O cálculo abaixo usa dias corridos.
-          Confirme no contrato se a multa foi fixada em valor ou em número de aluguéis.
-        </p>
-        <form id="formMulta" class="grid grid-cols-1 sm:grid-cols-2 gap-3" novalidate>
-          <div>
-            <label for="mInicio" class="block text-xs font-semibold mb-1">Início do contrato</label>
-            <input id="mInicio" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
-          </div>
-          <div>
-            <label
+            <label for="rPercent" class="block text-xs font-semibold mb
