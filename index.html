@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>MAPS imóveis v2.0.0</title>
+  <title>MAPS imóveis v2.1.0</title>
 
   <!-- Tema aplicado antes da renderização (evita "flash" de tema errado) -->
   <script>
@@ -205,7 +205,7 @@
   </main>
 
   <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v2.0.0</span>
+    MAPS imóveis — Versão <span class="font-bold text-blue-600 dark:text-blue-400">v2.1.0</span>
   </footer>
 
 <script>
@@ -213,7 +213,7 @@
   "use strict";
 
   // ===================== CONSTANTES =====================
-  const APP_VERSION = "2.0.0";
+  const APP_VERSION = "2.1.0";
   // Verifique o modelo atual em https://ai.google.dev/gemini-api/docs/models
   const GEMINI_MODEL = "gemini-2.5-flash";
   const GEMINI_TIMEOUT_MS = 60000;
@@ -238,6 +238,17 @@
     REVISAR_MANUALMENTE: { label: "⚪ REVISAR MANUALMENTE", cls: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700" },
   };
 
+  // Índices usados em reajuste de aluguel. Ordem importa: IGP-DI/IGP-10 antes de IGP-M genérico.
+  const INDICES = [
+    { nome: "IGP-M", re: /\bigp[- ]?m\b/ },
+    { nome: "IGP-DI", re: /\bigp[- ]?di\b/ },
+    { nome: "IGP-10", re: /\bigp[- ]?10\b/ },
+    { nome: "IPCA", re: /\bipca\b/ },
+    { nome: "INPC", re: /\binpc\b/ },
+    { nome: "IPC-FIPE", re: /\bipc[- ]?fipe\b/ },
+    { nome: "IPC", re: /\bipc\b(?![- ]?fipe)/ },
+  ];
+
   const SYSTEM_PROMPT = `
 Você é um assistente de triagem de contratos de locação residencial e corporativa, com base na Lei do Inquilinato (Lei nº 8.245/1991).
 Você NÃO substitui um advogado: seu parecer é um apoio para revisão humana.
@@ -254,6 +265,13 @@ Analise o contrato fornecido e responda SOMENTE com JSON válido, sem texto ante
     "clausula_transferencia_empregador": true | false | null,
     "divisao_despesas_condominiais": true | false | null,
     "prazo_contestacao_vistoria_dias": number | null
+  },
+  "indice_reajuste": {
+    "indice_principal": "Nome do índice que o contrato adota para o reajuste (ex.: IGP-M, IPCA, INPC, IGP-DI) ou null",
+    "clausula_referencia": "Ex.: Cláusula 4ª ou null",
+    "periodicidade": "Ex.: anual, a cada 12 meses ou null",
+    "outros_indices_citados": ["Outros índices citados no contrato que NÃO são o índice de reajuste"],
+    "observacao": "1 frase sobre o que o contrato diz sobre o índice. Se houver mais de um índice ou o índice não estiver definido, diga isso."
   },
   "analise_detalhada": [
     {
@@ -273,6 +291,7 @@ REGRAS:
 3. Art. 22, X: cabe ao locatário pagar despesas ordinárias de condomínio; verifique a divisão das extraordinárias e do fundo de reserva.
 4. Se uma informação não constar do contrato, use null e diga isso no diagnóstico. Não invente cláusulas.
 5. Cite sempre a cláusula e o trecho literal.
+6. Índice de reajuste: identifique qual índice o contrato adota para o reajuste do aluguel (IGP-M, IPCA, INPC, IGP-DI, etc.). Não confunda com índices citados para outros fins (multa, correção de garantia, atualização de dívida). Se o contrato não definir índice, use null e registre isso na observação. Não sugira qual índice seria "melhor".
 `;
 
   // Schema de saída (Gemini structured output; tipos em maiúsculas na API REST)
@@ -298,6 +317,17 @@ REGRAS:
         },
         required: ["multa_rescisoria_proporcional", "clausula_transferencia_empregador", "divisao_despesas_condominiais", "prazo_contestacao_vistoria_dias"],
       },
+      indice_reajuste: {
+        type: "OBJECT",
+        properties: {
+          indice_principal: { type: "STRING", nullable: true },
+          clausula_referencia: { type: "STRING", nullable: true },
+          periodicidade: { type: "STRING", nullable: true },
+          outros_indices_citados: { type: "ARRAY", items: { type: "STRING" } },
+          observacao: { type: "STRING" },
+        },
+        required: ["indice_principal", "clausula_referencia", "periodicidade", "outros_indices_citados", "observacao"],
+      },
       analise_detalhada: {
         type: "ARRAY",
         items: {
@@ -314,7 +344,7 @@ REGRAS:
         },
       },
     },
-    required: ["parecer_executivo", "checklist_corporativo", "analise_detalhada"],
+    required: ["parecer_executivo", "checklist_corporativo", "indice_reajuste", "analise_detalhada"],
   };
 
   // ===================== UTILITÁRIOS =====================
@@ -664,6 +694,7 @@ REGRAS:
       data.checklist_corporativo &&
       Array.isArray(data.analise_detalhada);
     if (!ok) throw new Error("resposta da IA fora do formato esperado");
+    if (!data.indice_reajuste) data.indice_reajuste = null;
     return data;
   }
 
@@ -715,6 +746,53 @@ REGRAS:
       if (patterns.some((p) => p.test(n))) return s.slice(0, 300);
     }
     return null;
+  }
+
+  function detectIndiceReajuste(text) {
+    const sentences = splitSentences(text);
+
+    // Índices citados em qualquer parte do contrato, sem repetição
+    const encontrados = [];
+    for (const s of sentences) {
+      const sn = normalizeText(s);
+      for (const idx of INDICES) {
+        if (idx.re.test(sn) && !encontrados.includes(idx.nome)) encontrados.push(idx.nome);
+      }
+    }
+
+    // Frase de reajuste: a que fala de reajuste/correção e cita um índice
+    const fraseReajuste = sentences.find((s) => {
+      const sn = normalizeText(s);
+      return /reajust|correcao anual|atualizacao do valor|atualizado/.test(sn) &&
+        INDICES.some((i) => i.re.test(sn));
+    }) || null;
+
+    const indicePrincipal = fraseReajuste
+      ? INDICES.find((i) => i.re.test(normalizeText(fraseReajuste)))?.nome || null
+      : null;
+
+    const outros = encontrados.filter((n) => n !== indicePrincipal);
+    const periodicidade = fraseReajuste && /anual|12 meses|doze meses/.test(normalizeText(fraseReajuste))
+      ? "anual"
+      : null;
+
+    let observacao;
+    if (indicePrincipal) {
+      observacao = `Índice ${indicePrincipal} associado à cláusula de reajuste por palavra-chave. Confirme no texto.`;
+    } else if (encontrados.length) {
+      observacao = `Índices citados (${encontrados.join(", ")}), mas nenhum associado claramente ao reajuste. Verifique a cláusula.`;
+    } else {
+      observacao = "Nenhum índice identificado no texto.";
+    }
+
+    return {
+      indice_principal: indicePrincipal,
+      clausula_referencia: fraseReajuste ? "Cláusula de reajuste (verificar)" : null,
+      periodicidade,
+      outros_indices_citados: outros,
+      observacao,
+      _encontrados: encontrados,
+    };
   }
 
   function analyzeLocally(text) {
@@ -802,6 +880,15 @@ REGRAS:
       sugestao_redacao: "",
     });
 
+    // 5. Índice de reajuste
+    const indiceReajuste = detectIndiceReajuste(text);
+    if (!indiceReajuste.indice_principal && indiceReajuste._encontrados.length === 0) {
+      alerts.push("Nenhum índice de reajuste identificado no texto. Verifique a cláusula de reajuste.");
+    } else if (indiceReajuste._encontrados.length > 1) {
+      alerts.push(`Mais de um índice citado no contrato (${indiceReajuste._encontrados.join(", ")}). Confirme qual se aplica ao reajuste.`);
+    }
+    delete indiceReajuste._encontrados;
+
     // Status conservador
     let status = "REVISAR_MANUALMENTE";
     if (garantiaCritica || !temTransferencia || temExtra) status = "AJUSTAR_ANTES_DE_ASSINAR";
@@ -821,6 +908,7 @@ REGRAS:
         divisao_despesas_condominiais: temExtra ? null : null,
         prazo_contestacao_vistoria_dias: prazoVistoria,
       },
+      indice_reajuste: indiceReajuste,
       analise_detalhada: details,
     };
   }
@@ -832,6 +920,28 @@ REGRAS:
     if (value === true) return yesText;
     if (value === false) return noText;
     return "⚠️ Não localizado";
+  }
+
+  function renderIndiceReajuste(idx) {
+    if (!idx) {
+      return `
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+          <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">📈 Índice de Reajuste</h3>
+          <p>⚠️ Não foi possível identificar o índice de reajuste. Verifique a cláusula de reajuste.</p>
+        </div>`;
+    }
+    const outros = Array.isArray(idx.outros_indices_citados) ? idx.outros_indices_citados : [];
+    return `
+      <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+        <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">📈 Índice de Reajuste</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>Índice principal: <strong>${idx.indice_principal ? escapeHtml(idx.indice_principal) : "⚠️ Não definido no contrato"}</strong></div>
+          <div>Periodicidade: <strong>${idx.periodicidade ? escapeHtml(idx.periodicidade) : "⚠️ Não localizada"}</strong></div>
+          <div>Cláusula: <strong>${idx.clausula_referencia ? escapeHtml(idx.clausula_referencia) : "⚠️ Não localizada"}</strong></div>
+          <div>Outros índices citados: <strong>${outros.length ? outros.map(escapeHtml).join(", ") : "Nenhum"}</strong></div>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(idx.observacao || "")}</p>
+      </div>`;
   }
 
   function renderReport(report, sourceLabel) {
@@ -846,7 +956,6 @@ REGRAS:
       .map((a) => `<li>${escapeHtml(a)}</li>`).join("");
 
     const cards = analises.map((item) => {
-      const sev = escapeHtml(item.severidade);
       const badgeClass =
         item.severidade === "CRÍTICO" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
         : item.severidade === "ATENÇÃO" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
@@ -854,12 +963,12 @@ REGRAS:
 
       let suggestionBlock = "";
       if (item.sugestao_redacao) {
-        const idx = currentSuggestions.push(String(item.sugestao_redacao)) - 1;
+        const i = currentSuggestions.push(String(item.sugestao_redacao)) - 1;
         suggestionBlock = `
           <div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
             <div class="flex justify-between items-center gap-2">
               <span class="font-bold text-emerald-600 dark:text-emerald-400 text-xs">💡 Sugestão para minuta / e-mail</span>
-              <button type="button" data-copy-idx="${idx}" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold transition">
+              <button type="button" data-copy-idx="${i}" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold transition">
                 <i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar
               </button>
             </div>
@@ -870,7 +979,7 @@ REGRAS:
       return `
         <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeClass}">${sev}</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeClass}">${escapeHtml(item.severidade)}</span>
             <span class="font-bold text-xs">${escapeHtml(item.clausula_referencia)}</span>
             <span class="text-slate-400 text-xs">• ${escapeHtml(item.categoria)}</span>
           </div>
@@ -912,6 +1021,8 @@ REGRAS:
           <div>Prazo de contestação da vistoria: <strong>${checklist.prazo_contestacao_vistoria_dias != null ? escapeHtml(checklist.prazo_contestacao_vistoria_dias) + " dias" : "⚠️ Não localizado"}</strong></div>
         </div>
       </div>
+
+      ${renderIndiceReajuste(report.indice_reajuste)}
 
       <div class="space-y-3 pt-2">
         <h3 class="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">🔍 Análise Detalhada</h3>
@@ -1045,4 +1156,4 @@ REGRAS:
 })();
 </script>
 </body>
-            </html>
+</html>
