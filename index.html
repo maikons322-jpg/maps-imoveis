@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>MAPS imóveis v2.3.0</title>
+  <title>MAPS imóveis v2.4.0</title>
 
   <script>
     (function () {
@@ -125,8 +125,9 @@
             <label for="apiKeyInput" class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1">Chave de API (Gemini)</label>
             <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Cole sua chave do Gemini" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button id="saveApiBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Salvar na sessão</button>
+            <button id="testApiBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Testar chave</button>
             <button id="clearApiBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Limpar</button>
           </div>
         </div>
@@ -169,6 +170,7 @@
             <p>Triagem automatizada. Não substitui parecer de advogado.</p>
           </div>
           <div id="analysisBox" class="hidden p-5 rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-xs leading-relaxed space-y-4"></div>
+          <div id="emailGeralBox" class="hidden p-3.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-xs space-y-2"></div>
         </div>
       </section>
     </div>
@@ -229,11 +231,11 @@
       </section>
     </div>
 
-    <!-- ===== COMPARAR VERSÕES ===== -->
+    <!-- ===== COMPARAR ===== -->
     <div id="viewCompare" class="hidden space-y-4">
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <h2 class="text-base font-bold">Comparar duas versões do contrato</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Cole a versão original e a versão revisada. O app mostra as frases removidas e acrescentadas. A comparação é textual, sem IA.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Cole a versão original e a revisada. A comparação é por frases, sem IA.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="cmpA" class="block text-xs font-bold uppercase text-slate-500 mb-1">Versão original</label>
@@ -252,18 +254,43 @@
     <!-- ===== HISTÓRICO ===== -->
     <div id="viewHist" class="hidden space-y-4">
       <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-        <div class="flex justify-between items-center gap-2">
+        <div class="flex justify-between items-center gap-2 flex-wrap">
           <h2 class="text-base font-bold">Histórico de análises</h2>
-          <button id="histClearBtn" type="button" class="px-3 py-1.5 rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold">Apagar tudo</button>
+          <div class="flex gap-2 flex-wrap">
+            <button id="exportBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Exportar backup</button>
+            <label class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">
+              Importar backup <input id="importFile" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="histClearBtn" type="button" class="px-3 py-1.5 rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold">Apagar tudo</button>
+          </div>
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Guarda apenas data, status e resumo. O texto do contrato não é salvo.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Guarda apenas data, status e resumo. O texto do contrato não é salvo. O backup inclui também as marcações de cláusulas.</p>
+
+        <div id="histSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+
+        <div class="flex flex-wrap gap-2 text-xs">
+          <select id="histFiltroStatus" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <option value="">Todos os status</option>
+            <option value="APROVAR">APROVAR</option>
+            <option value="AJUSTAR_ANTES_DE_ASSINAR">AJUSTAR</option>
+            <option value="REPROVAR">REPROVAR</option>
+            <option value="REVISAR_MANUALMENTE">REVISAR</option>
+          </select>
+          <select id="histFiltroFonte" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+            <option value="">IA e local</option>
+            <option value="IA">Somente IA</option>
+            <option value="Local">Somente local</option>
+          </select>
+        </div>
+
         <div id="histList" class="space-y-2 text-xs"></div>
+        <div id="backupMsg" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
       </section>
     </div>
   </main>
 
   <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 no-print">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.3.0</span>
+    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.4.0</span>
   </footer>
 
 <script>
@@ -279,7 +306,7 @@
   window.addEventListener("unhandledrejection", (e) => showFatal(String((e.reason && e.reason.message) || e.reason)));
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = "2.3.0";
+  const APP_VERSION = "2.4.0";
   const GEMINI_MODEL = "gemini-2.5-flash";
   const GEMINI_TIMEOUT_MS = 60000;
   const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -340,6 +367,20 @@
       : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"}`;
     box.textContent = message;
   }
+  function showBackupMsg(message, ok = true) {
+    const box = $("backupMsg");
+    box.className = `p-3 rounded-xl text-xs font-semibold ${ok
+      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+      : "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300"}`;
+    box.textContent = message;
+  }
+
+  // ---------- Aviso ao sair com dados não salvos ----------
+  // Há dados no navegador (histórico, marcações) e texto de contrato colado ainda não analisado
+  window.addEventListener("beforeunload", (e) => {
+    const texto = $("contractInput") ? $("contractInput").value.trim() : "";
+    if (texto) { e.preventDefault(); e.returnValue = ""; }
+  });
 
   // ---------- Tema e navegação ----------
   function applyTheme(theme) {
@@ -484,6 +525,34 @@
   }
   function clearApiKey() { session.remove(KEYS.apiKey); loadApiKeyUI(); }
 
+  // Mensagens de erro claras para a IA
+  function explainApiError(status, rawMsg) {
+    if (status === 400 || status === 403) return "chave inválida ou sem permissão. Confira a chave no Google AI Studio.";
+    if (status === 429) return "limite de uso (cota) atingido. Aguarde alguns minutos ou verifique o plano da chave.";
+    if (status >= 500) return "serviço do Google indisponível no momento. Tente novamente mais tarde.";
+    if (rawMsg === "timeout") return "tempo esgotado. O contrato pode ser muito longo; tente de novo ou use a análise local.";
+    if (rawMsg === "network") return "falha de rede. Verifique a conexão com a internet.";
+    return rawMsg || "erro desconhecido.";
+  }
+
+  // Chamada mínima para testar a chave (consome pouca cota)
+  async function testApiKey() {
+    const apiKey = $("apiKeyInput").value.trim() || session.get(KEYS.apiKey) || "";
+    if (!apiKey) return showStatus("Cole uma chave antes de testar.", "warn");
+    showStatus("Testando a chave...", "info");
+    try {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Responda apenas: ok" }] }], generationConfig: { maxOutputTokens: 5 } }),
+      });
+      if (resp.ok) return showStatus("Chave válida. A análise usará a IA.", "ok");
+      showStatus("Chave não funcionou: " + explainApiError(resp.status), "error");
+    } catch {
+      showStatus("Chave não testada: " + explainApiError(0, "network"), "error");
+    }
+  }
+
   // ---------- Leitura de arquivos ----------
   async function readPdf(file) {
     const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
@@ -559,6 +628,8 @@
     $("fileNameBadge").textContent = "Nenhum arquivo carregado";
     $("analysisBox").classList.add("hidden");
     $("analysisBox").innerHTML = "";
+    $("emailGeralBox").classList.add("hidden");
+    $("emailGeralBox").innerHTML = "";
     $("statusBox").classList.add("hidden");
     updateCharCount();
   }
@@ -603,8 +674,9 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
   async function callGemini(text, apiKey) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    let resp;
     try {
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+      resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
@@ -614,17 +686,18 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
         }),
         signal: controller.signal,
       });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}${resp.status === 400 || resp.status === 403 ? " (verifique a chave de API)" : ""}`);
-      const data = await resp.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!raw) throw new Error("resposta vazia");
-      const parsed = JSON.parse(raw);
-      if (!parsed.parecer_executivo || !Array.isArray(parsed.analise_detalhada)) throw new Error("resposta fora do formato");
-      return parsed;
     } catch (err) {
-      if (err.name === "AbortError") throw new Error("tempo esgotado");
-      throw err;
-    } finally { clearTimeout(timer); }
+      clearTimeout(timer);
+      throw new Error(err.name === "AbortError" ? "timeout" : "network");
+    }
+    clearTimeout(timer);
+    if (!resp.ok) throw new Error(explainApiError(resp.status));
+    const data = await resp.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!raw) throw new Error("a IA devolveu resposta vazia.");
+    const parsed = JSON.parse(raw);
+    if (!parsed.parecer_executivo || !Array.isArray(parsed.analise_detalhada)) throw new Error("a IA devolveu resposta fora do formato.");
+    return parsed;
   }
 
   const INDICES = [
@@ -795,23 +868,135 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     list.unshift({ id: uid(), data: new Date().toISOString(), status, resumo: String(resumo || "").slice(0, 300), fonte });
     local.set(KEYS.history, JSON.stringify(list.slice(0, HIST_MAX)));
   }
+  const STATUS_LABEL = {
+    APROVAR: "APROVAR",
+    AJUSTAR_ANTES_DE_ASSINAR: "AJUSTAR",
+    REPROVAR: "REPROVAR",
+    REVISAR_MANUALMENTE: "REVISAR",
+  };
   function renderHistory() {
-    const list = getHistory();
+    const all = getHistory();
+    const fStatus = $("histFiltroStatus").value;
+    const fFonte = $("histFiltroFonte").value;
+    const list = all.filter((h) => (!fStatus || h.status === fStatus) && (!fFonte || h.fonte === fFonte));
+
+    // Painel de resumo (sobre o histórico completo)
+    const cont = (s) => all.filter((h) => h.status === s).length;
+    $("histSummary").innerHTML = [
+      ["Total", all.length, "bg-slate-100 dark:bg-slate-800"],
+      ["APROVAR", cont("APROVAR"), "bg-emerald-100 dark:bg-emerald-950"],
+      ["AJUSTAR", cont("AJUSTAR_ANTES_DE_ASSINAR"), "bg-amber-100 dark:bg-amber-950"],
+      ["REVISAR", cont("REVISAR_MANUALMENTE") + cont("REPROVAR"), "bg-slate-200 dark:bg-slate-800"],
+    ].map(([t, n, c]) => `<div class="p-2.5 rounded-xl ${c}"><div class="text-[10px] font-bold uppercase">${t}</div><div class="text-base font-bold">${n}</div></div>`).join("");
+
     const box = $("histList");
-    if (!list.length) { box.innerHTML = `<p class="text-slate-500">Nenhuma análise salva ainda.</p>`; return; }
+    if (!list.length) { box.innerHTML = `<p class="text-slate-500">Nenhuma análise encontrada${all.length ? " com esses filtros" : " ainda"}.</p>`; return; }
     box.innerHTML = list.map((h) => `
       <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 space-y-1">
         <div class="flex justify-between gap-2 flex-wrap">
           <strong>${escapeHtml(new Date(h.data).toLocaleString("pt-BR"))}</strong>
-          <span>${escapeHtml(h.fonte)} · ${escapeHtml(h.status)}</span>
+          <span>${escapeHtml(h.fonte)} · ${escapeHtml(STATUS_LABEL[h.status] || h.status)}</span>
         </div>
         <div>${escapeHtml(h.resumo)}</div>
       </div>`).join("");
   }
   function clearHistory() {
-    if (!confirm("Apagar todo o histórico deste navegador?")) return;
+    if (!confirm("Apagar todo o histórico e as marcações deste navegador?")) return;
     local.remove(KEYS.history);
+    local.remove(KEYS.marks);
     renderHistory();
+  }
+
+  // ---------- Backup (exportar/importar histórico e marcações) ----------
+  function exportBackup() {
+    const data = {
+      app: "MAPS imóveis",
+      versao: APP_VERSION,
+      exportado_em: new Date().toISOString(),
+      historico: getHistory(),
+      marcacoes: getMarks(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `maps-imoveis-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showBackupMsg("Backup exportado. Guarde o arquivo em local seguro.", true);
+  }
+  async function importBackup(event) {
+    const input = event.target;
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (data.app !== "MAPS imóveis" || !Array.isArray(data.historico) || typeof data.marcacoes !== "object") {
+        throw new Error("arquivo não é um backup válido do MAPS imóveis.");
+      }
+      // Mescla: mantém o histórico atual e adiciona os itens do backup ainda não existentes
+      const atual = getHistory();
+      const ids = new Set(atual.map((h) => h.id));
+      const novos = data.historico.filter((h) => h && h.id && !ids.has(h.id));
+      const merged = [...atual, ...novos]
+        .sort((x, y) => String(y.data).localeCompare(String(x.data)))
+        .slice(0, HIST_MAX);
+      local.set(KEYS.history, JSON.stringify(merged));
+      local.set(KEYS.marks, JSON.stringify({ ...getMarks(), ...data.marcacoes }));
+      renderHistory();
+      showBackupMsg(`Importado: ${novos.length} registro(s) novo(s). Marcações mescladas.`, true);
+    } catch (err) {
+      showBackupMsg("Não foi possível importar: " + err.message, false);
+    }
+  }
+
+  // ---------- Marcação de cláusulas ----------
+  function markKey(ref, cat) { return `${ref}|${cat}`; }
+  function getMarks() { return parseJsonSafe(local.get(KEYS.marks), {}); }
+  function getMark(ref, cat) {
+    const m = getMarks()[markKey(ref, cat)] || {};
+    return { status: m.status || "", note: m.note || "" };
+  }
+  function setMark(ref, cat, patch) {
+    const all = getMarks();
+    const k = markKey(ref, cat);
+    all[k] = { ...(all[k] || {}), ...patch };
+    local.set(KEYS.marks, JSON.stringify(all));
+  }
+
+  // ---------- E-mail único (todas as sugestões) ----------
+  function buildEmailGeral(sugestoes) {
+    const itens = sugestoes
+      .filter((s) => s && s.trim())
+      .map((s, i) => `${i + 1}. ${s.trim()}`)
+      .join("\n\n");
+    if (!itens) return "";
+    return [
+      "Prezado(a),",
+      "",
+      "Após revisar a minuta do contrato de locação, gostaria de solicitar os seguintes ajustes:",
+      "",
+      itens,
+      "",
+      "Podemos conversar sobre esses pontos? Fico à disposição.",
+      "",
+      "Atenciosamente,",
+      "[Seu nome]",
+    ].join("\n");
+  }
+
+  // ---------- Copiar ----------
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch {}
+      document.body.removeChild(ta); return ok;
+    }
   }
 
   // ---------- Renderização do relatório ----------
@@ -847,7 +1032,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     const [stLabel, stCls] = STATUS[parecer.status] || STATUS.REVISAR_MANUALMENTE;
     currentSuggestions = [];
 
-    const cards = analises.map((item, idx) => {
+    const cards = analises.map((item) => {
       const badge = item.severidade === "CRÍTICO" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
         : item.severidade === "ATENÇÃO" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
         : "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300";
@@ -857,17 +1042,12 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
         sug = `<div class="bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
           <div class="flex justify-between items-center gap-2 flex-wrap">
             <span class="font-bold text-emerald-600 dark:text-emerald-400 text-xs">💡 Sugestão para minuta / e-mail</span>
-            <div class="no-print flex gap-1.5">
-              <button type="button" data-copy-idx="${i}" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
-              <button type="button" data-msg-idx="${i}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Gerar mensagem</button>
-            </div>
+            <button type="button" data-copy-idx="${i}" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar</button>
           </div>
-          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words">${escapeHtml(item.sugestao_redacao)}</pre>
-          <div id="msg-${i}" class="hidden"></div></div>`;
+          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words">${escapeHtml(item.sugestao_redacao)}</pre></div>`;
       }
-      const key = `${escapeHtml(item.clausula_referencia)}|${escapeHtml(item.categoria)}`;
       const mark = getMark(item.clausula_referencia, item.categoria);
-      return `<div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2" data-card-key="${key}">
+      return `<div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badge}">${escapeHtml(item.severidade)}</span>
           <span class="font-bold text-xs">${escapeHtml(item.clausula_referencia)}</span>
@@ -885,11 +1065,15 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       </div>`;
     }).join("");
 
+    const emailGeral = buildEmailGeral(analises.map((a) => a.sugestao_redacao || ""));
+    $("analysisBox").dataset.emailGeral = emailGeral;
+
     $("analysisBox").innerHTML = `
       <div class="flex flex-wrap justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3 gap-2">
         <span class="px-2.5 py-1 rounded-lg font-bold ${stCls}">${stLabel}</span>
-        <div class="flex items-center gap-2 no-print">
+        <div class="flex items-center gap-2 no-print flex-wrap">
           <span class="text-[11px] text-slate-500">${escapeHtml(sourceLabel)}</span>
+          ${emailGeral ? `<button type="button" data-email-geral class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Gerar e-mail único</button>` : ""}
           <button type="button" id="printBtn" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs">Imprimir / Salvar PDF</button>
         </div>
       </div>
@@ -909,43 +1093,9 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       <div class="space-y-3 pt-2"><h3 class="text-xs font-bold uppercase text-slate-500">🔍 Análise Detalhada</h3>${cards || "<p>Nenhuma cláusula analisada.</p>"}</div>
       <p class="text-[11px] text-slate-500 border-t border-slate-200 dark:border-slate-800 pt-3">Triagem automatizada. Não substitui parecer de advogado.</p>`;
     $("analysisBox").classList.remove("hidden");
+    $("emailGeralBox").classList.add("hidden");
 
-    const resumo = parecer.resumo || "Análise concluída.";
-    addHistory(parecer.status || "REVISAR_MANUALMENTE", resumo, sourceLabel.startsWith("Análise por IA") ? "IA" : "Local");
-  }
-
-  // ---------- Marcação de cláusulas (localStorage, chave = cláusula + categoria) ----------
-  function markKey(ref, cat) { return `${ref}|${cat}`; }
-  function getMarks() { return parseJsonSafe(local.get(KEYS.marks), {}); }
-  function getMark(ref, cat) {
-    const m = getMarks()[markKey(ref, cat)] || {};
-    return { status: m.status || "", note: m.note || "" };
-  }
-  function setMark(ref, cat, patch) {
-    const all = getMarks();
-    const k = markKey(ref, cat);
-    all[k] = { ...(all[k] || {}), ...patch };
-    local.set(KEYS.marks, JSON.stringify(all));
-  }
-
-  // ---------- Gerador de mensagens (sem IA) ----------
-  function buildMessage(suggestion, ref, canal) {
-    const saud = canal === "email" ? "Olá, tudo bem?" : "Oi, tudo bem?";
-    const corpo = `Estou revisando a minuta do contrato e gostaria de tratar da ${ref ? `cláusula "${ref}"` : "seguinte cláusula"}:`;
-    const pedido = `\n\n${suggestion}\n\nPodemos ajustar esse ponto? Obrigado.`;
-    const assinatura = canal === "email" ? "\n\nAtenciosamente," : "";
-    return `${saud} ${corpo}${pedido}${assinatura}`;
-  }
-
-  // ---------- Copiar ----------
-  async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch {
-      const ta = document.createElement("textarea");
-      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      let ok = false; try { ok = document.execCommand("copy"); } catch {}
-      document.body.removeChild(ta); return ok;
-    }
+    addHistory(parecer.status || "REVISAR_MANUALMENTE", parecer.resumo || "Análise concluída.", sourceLabel.startsWith("Análise por IA") ? "IA" : "Local");
   }
 
   // ---------- Ação principal ----------
@@ -963,7 +1113,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
           showStatus("Análise concluída pela IA.", "ok");
           return;
         } catch (err) {
-          showStatus(`A IA não respondeu (${err.message}). Exibindo a análise local.`, "error");
+          showStatus(`A IA não funcionou: ${err.message} Exibindo a análise local.`, "error");
         }
       } else {
         showStatus("Sem chave de API: usando análise local por palavras-chave.", "info");
@@ -1004,6 +1154,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     bind("navCompare", "click", () => setMainTab("compare"));
     bind("navHist", "click", () => setMainTab("hist"));
     bind("saveApiBtn", "click", saveApiKey);
+    bind("testApiBtn", "click", testApiKey);
     bind("clearApiBtn", "click", clearApiKey);
     bind("contractFileInput", "change", handleFileUpload);
     bind("contractInput", "input", updateCharCount);
@@ -1013,6 +1164,10 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     bind("calcMultaBtn", "click", calcMultaUI);
     bind("cmpBtn", "click", compareVersions);
     bind("histClearBtn", "click", clearHistory);
+    bind("exportBtn", "click", exportBackup);
+    bind("importFile", "change", importBackup);
+    bind("histFiltroStatus", "change", renderHistory);
+    bind("histFiltroFonte", "change", renderHistory);
 
     bind("analysisBox", "click", async (e) => {
       const copy = e.target.closest("[data-copy-idx]");
@@ -1022,40 +1177,25 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
         setTimeout(() => (copy.textContent = "Copiar"), 2000);
         return;
       }
-      const msgBtn = e.target.closest("[data-msg-idx]");
-      if (msgBtn) {
-        const i = Number(msgBtn.dataset.msgIdx);
-        const card = msgBtn.closest("[data-card-key]");
-        const ref = card ? card.querySelector("[data-mark]")?.dataset.ref : "";
-        const box = $(`msg-${i}`);
-        const texto = buildMessage(currentSuggestions[i] ?? "", ref, "email");
-        const wa = buildMessage(currentSuggestions[i] ?? "", ref, "whatsapp");
-        box.className = "space-y-1.5";
+      if (e.target.closest("[data-email-geral]")) {
+        const texto = $("analysisBox").dataset.emailGeral || "";
+        const box = $("emailGeralBox");
+        box.classList.remove("hidden");
         box.innerHTML = `
-          <div class="text-[11px] font-bold text-slate-500">E-mail</div>
+          <div class="font-bold text-xs">E-mail único para a imobiliária</div>
           <pre class="font-mono text-[11px] whitespace-pre-wrap break-words p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${escapeHtml(texto)}</pre>
-          <button type="button" data-copy-raw="email" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar e-mail</button>
-          <div class="text-[11px] font-bold text-slate-500 mt-2">WhatsApp</div>
-          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${escapeHtml(wa)}</pre>
-          <button type="button" data-copy-raw="wa" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar WhatsApp</button>`;
-        box.dataset.emailText = texto;
-        box.dataset.waText = wa;
+          <button type="button" id="copyEmailGeral" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar e-mail</button>`;
         return;
       }
-      const rawBtn = e.target.closest("[data-copy-raw]");
-      if (rawBtn) {
-        const box = rawBtn.closest("[id^='msg-']");
-        const t = rawBtn.dataset.copyRaw === "email" ? box.dataset.emailText : box.dataset.waText;
-        const ok = await copyText(t || "");
-        rawBtn.textContent = ok ? "Copiado!" : "Falhou";
-        setTimeout(() => (rawBtn.textContent = rawBtn.dataset.copyRaw === "email" ? "Copiar e-mail" : "Copiar WhatsApp"), 2000);
+      if (e.target.closest("#copyEmailGeral")) {
+        const ok = await copyText($("analysisBox").dataset.emailGeral || "");
+        e.target.closest("#copyEmailGeral").textContent = ok ? "Copiado!" : "Falhou";
         return;
       }
       const markBtn = e.target.closest("[data-mark]");
       if (markBtn) {
-        const ref = markBtn.dataset.ref, cat = markBtn.dataset.cat;
         const status = markBtn.dataset.mark;
-        setMark(ref, cat, { status });
+        setMark(markBtn.dataset.ref, markBtn.dataset.cat, { status });
         markBtn.parentElement.querySelectorAll("[data-mark]").forEach((b) => {
           const on = b.dataset.mark === status;
           b.className = `px-2.5 py-1 rounded-lg border font-semibold ${on ? "bg-blue-600 text-white border-blue-600" : "border-slate-300 dark:border-slate-700"}`;
@@ -1086,4 +1226,4 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
 })();
 </script>
 </body>
-</html>
+  </html>
