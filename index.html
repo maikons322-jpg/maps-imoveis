@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>MAPS imóveis v2.4.0</title>
+  <title>MAPS imóveis v2.5.0</title>
 
   <script>
     (function () {
@@ -265,9 +265,7 @@
           </div>
         </div>
         <p class="text-xs text-slate-500 dark:text-slate-400">Guarda apenas data, status e resumo. O texto do contrato não é salvo. O backup inclui também as marcações de cláusulas.</p>
-
         <div id="histSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
-
         <div class="flex flex-wrap gap-2 text-xs">
           <select id="histFiltroStatus" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
             <option value="">Todos os status</option>
@@ -282,7 +280,6 @@
             <option value="Local">Somente local</option>
           </select>
         </div>
-
         <div id="histList" class="space-y-2 text-xs"></div>
         <div id="backupMsg" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
       </section>
@@ -290,14 +287,13 @@
   </main>
 
   <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-3 text-center text-xs text-slate-500 no-print">
-    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.4.0</span>
+    MAPS imóveis — Versão <span class="font-bold text-blue-600">v2.5.0</span>
   </footer>
 
 <script>
 (() => {
   "use strict";
 
-  // ---------- Erros visíveis ----------
   function showFatal(msg) {
     const box = document.getElementById("fatalError");
     if (box) { box.textContent = "Erro: " + msg; box.classList.remove("hidden"); }
@@ -306,7 +302,7 @@
   window.addEventListener("unhandledrejection", (e) => showFatal(String((e.reason && e.reason.message) || e.reason)));
 
   const $ = (id) => document.getElementById(id);
-  const APP_VERSION = "2.4.0";
+  const APP_VERSION = "2.5.0";
   const GEMINI_MODEL = "gemini-2.5-flash";
   const GEMINI_TIMEOUT_MS = 60000;
   const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -375,8 +371,6 @@
     box.textContent = message;
   }
 
-  // ---------- Aviso ao sair com dados não salvos ----------
-  // Há dados no navegador (histórico, marcações) e texto de contrato colado ainda não analisado
   window.addEventListener("beforeunload", (e) => {
     const texto = $("contractInput") ? $("contractInput").value.trim() : "";
     if (texto) { e.preventDefault(); e.returnValue = ""; }
@@ -525,7 +519,6 @@
   }
   function clearApiKey() { session.remove(KEYS.apiKey); loadApiKeyUI(); }
 
-  // Mensagens de erro claras para a IA
   function explainApiError(status, rawMsg) {
     if (status === 400 || status === 403) return "chave inválida ou sem permissão. Confira a chave no Google AI Studio.";
     if (status === 429) return "limite de uso (cota) atingido. Aguarde alguns minutos ou verifique o plano da chave.";
@@ -535,7 +528,6 @@
     return rawMsg || "erro desconhecido.";
   }
 
-  // Chamada mínima para testar a chave (consome pouca cota)
   async function testApiKey() {
     const apiKey = $("apiKeyInput").value.trim() || session.get(KEYS.apiKey) || "";
     if (!apiKey) return showStatus("Cole uma chave antes de testar.", "warn");
@@ -880,7 +872,6 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     const fFonte = $("histFiltroFonte").value;
     const list = all.filter((h) => (!fStatus || h.status === fStatus) && (!fFonte || h.fonte === fFonte));
 
-    // Painel de resumo (sobre o histórico completo)
     const cont = (s) => all.filter((h) => h.status === s).length;
     $("histSummary").innerHTML = [
       ["Total", all.length, "bg-slate-100 dark:bg-slate-800"],
@@ -907,7 +898,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     renderHistory();
   }
 
-  // ---------- Backup (exportar/importar histórico e marcações) ----------
+  // ---------- Backup ----------
   function exportBackup() {
     const data = {
       app: "MAPS imóveis",
@@ -937,7 +928,6 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       if (data.app !== "MAPS imóveis" || !Array.isArray(data.historico) || typeof data.marcacoes !== "object") {
         throw new Error("arquivo não é um backup válido do MAPS imóveis.");
       }
-      // Mescla: mantém o histórico atual e adiciona os itens do backup ainda não existentes
       const atual = getHistory();
       const ids = new Set(atual.map((h) => h.id));
       const novos = data.historico.filter((h) => h && h.id && !ids.has(h.id));
@@ -967,25 +957,98 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     local.set(KEYS.marks, JSON.stringify(all));
   }
 
-  // ---------- E-mail único (todas as sugestões) ----------
-  function buildEmailGeral(sugestoes) {
+  // ---------- E-mail único ----------
+  // Artigos citados só quando o relatório apontou o tema correspondente
+  function artigosRelevantes(analises, alertas) {
+    const textoRelatorio = normalizeText([
+      ...(alertas || []),
+      ...analises.map((a) => `${a.categoria} ${a.diagnostico} ${a.sugestao_redacao}`),
+    ].join(" "));
+    const arts = [];
+    if (/art\.?\s*4|transferencia|remocao|multa rescisoria/.test(textoRelatorio)) {
+      arts.push("art. 4º (multa rescisória em caso de transferência de local de trabalho, com aviso de 30 dias)");
+    }
+    if (/art\.?\s*37|mais de uma|cumulacao|garantia/.test(textoRelatorio)) {
+      arts.push("art. 37 (vedação à cumulação de garantias)");
+    }
+    if (/art\.?\s*22|condominio|extraordinari|fundo de reserva/.test(textoRelatorio)) {
+      arts.push("art. 22, X (despesas ordinárias de condomínio a cargo do locatário)");
+    }
+    return arts;
+  }
+
+  function buildEmailGeral(sugestoes, dados, arts) {
     const itens = sugestoes
       .filter((s) => s && s.trim())
       .map((s, i) => `${i + 1}. ${s.trim()}`)
       .join("\n\n");
     if (!itens) return "";
+    const data = dados.data ? new Date(dados.data + "T00:00:00").toLocaleDateString("pt-BR") : "";
+    const cabecalho = [
+      `Locatário: ${dados.locatario || "[Nome do locatário]"}`,
+      `Imóvel: ${dados.endereco || "[Endereço do imóvel]"}`,
+      data ? `Data da análise: ${data}` : null,
+    ].filter(Boolean).join("\n");
+    const intro = arts.length
+      ? `Após revisar a minuta do contrato de locação, gostaria de solicitar os seguintes ajustes, com base na Lei do Inquilinato (Lei nº 8.245/1991):`
+      : `Após revisar a minuta do contrato de locação, gostaria de solicitar os seguintes ajustes:`;
+    const refArts = arts.length
+      ? ["", `Os pontos acima se referem, conforme o caso, a: ${arts.join("; ")}.`]
+      : [];
     return [
+      cabecalho,
+      "",
       "Prezado(a),",
       "",
-      "Após revisar a minuta do contrato de locação, gostaria de solicitar os seguintes ajustes:",
+      intro,
       "",
       itens,
+      ...refArts,
       "",
       "Podemos conversar sobre esses pontos? Fico à disposição.",
       "",
       "Atenciosamente,",
-      "[Seu nome]",
+      dados.remetente || "[Seu nome]",
     ].join("\n");
+  }
+
+  function openEmailForm() {
+    const box = $("emailGeralBox");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="font-bold text-xs">Dados para o e-mail (não são salvos)</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div><label for="emLocatario" class="block text-[11px] font-semibold mb-1">Nome do locatário</label>
+          <input id="emLocatario" type="text" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" /></div>
+        <div><label for="emRemetente" class="block text-[11px] font-semibold mb-1">Seu nome (assinatura)</label>
+          <input id="emRemetente" type="text" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" /></div>
+        <div class="sm:col-span-2"><label for="emEndereco" class="block text-[11px] font-semibold mb-1">Endereço do imóvel</label>
+          <input id="emEndereco" type="text" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" /></div>
+        <div><label for="emData" class="block text-[11px] font-semibold mb-1">Data</label>
+          <input id="emData" type="date" value="${new Date().toISOString().slice(0, 10)}" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" /></div>
+      </div>
+      <button type="button" id="emGerarBtn" class="no-print px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Gerar e-mail</button>
+      <div id="emResultado"></div>`;
+  }
+
+  function generateEmail() {
+    const analises = JSON.parse($("analysisBox").dataset.analises || "[]");
+    const alertas = JSON.parse($("analysisBox").dataset.alertas || "[]");
+    const sugestoes = analises.map((a) => a.sugestao_redacao || "");
+    const arts = artigosRelevantes(analises, alertas);
+    const dados = {
+      locatario: $("emLocatario").value.trim(),
+      endereco: $("emEndereco").value.trim(),
+      data: $("emData").value,
+      remetente: $("emRemetente").value.trim(),
+    };
+    const texto = buildEmailGeral(sugestoes, dados, arts);
+    const out = $("emResultado");
+    if (!texto) { out.innerHTML = `<p class="text-slate-500">Não há sugestões de redação neste relatório.</p>`; return; }
+    $("analysisBox").dataset.emailGeral = texto;
+    out.innerHTML = `
+      <pre class="mt-2 font-mono text-[11px] whitespace-pre-wrap break-words p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${escapeHtml(texto)}</pre>
+      <button type="button" id="copyEmailGeral" class="no-print mt-2 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar e-mail</button>`;
   }
 
   // ---------- Copiar ----------
@@ -1023,6 +1086,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
     const parecer = report.parecer_executivo || {};
     const checklist = report.checklist_corporativo || {};
     const analises = Array.isArray(report.analise_detalhada) ? report.analise_detalhada : [];
+    const alertas = Array.isArray(parecer.principais_alertas) ? parecer.principais_alertas : [];
     const STATUS = {
       APROVAR: ["🟢 APROVAR", "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"],
       AJUSTAR_ANTES_DE_ASSINAR: ["🟡 AJUSTAR ANTES DE ASSINAR", "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"],
@@ -1065,22 +1129,23 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       </div>`;
     }).join("");
 
-    const emailGeral = buildEmailGeral(analises.map((a) => a.sugestao_redacao || ""));
-    $("analysisBox").dataset.emailGeral = emailGeral;
+    const temSugestao = analises.some((a) => a.sugestao_redacao);
+    $("analysisBox").dataset.analises = JSON.stringify(analises);
+    $("analysisBox").dataset.alertas = JSON.stringify(alertas);
 
     $("analysisBox").innerHTML = `
       <div class="flex flex-wrap justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3 gap-2">
         <span class="px-2.5 py-1 rounded-lg font-bold ${stCls}">${stLabel}</span>
         <div class="flex items-center gap-2 no-print flex-wrap">
           <span class="text-[11px] text-slate-500">${escapeHtml(sourceLabel)}</span>
-          ${emailGeral ? `<button type="button" data-email-geral class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Gerar e-mail único</button>` : ""}
+          ${temSugestao ? `<button type="button" data-email-geral class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Gerar e-mail único</button>` : ""}
           <button type="button" id="printBtn" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold text-xs">Imprimir / Salvar PDF</button>
         </div>
       </div>
       <div><h3 class="text-xs font-bold uppercase text-slate-500 mb-1">Resumo Executivo</h3>
         <p class="font-medium">${escapeHtml(parecer.resumo)}</p></div>
       <div><h3 class="text-xs font-bold uppercase text-slate-500 mb-1">🚨 Principais Alertas</h3>
-        <ul class="list-disc pl-5 space-y-1">${(parecer.principais_alertas || []).map((a) => `<li>${escapeHtml(a)}</li>`).join("") || "<li>Nenhum alerta.</li>"}</ul></div>
+        <ul class="list-disc pl-5 space-y-1">${alertas.map((a) => `<li>${escapeHtml(a)}</li>`).join("") || "<li>Nenhum alerta.</li>"}</ul></div>
       <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
         <h3 class="text-xs font-bold uppercase text-slate-500 mb-1">📋 Checklist (Lei 8.245/91)</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1094,6 +1159,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       <p class="text-[11px] text-slate-500 border-t border-slate-200 dark:border-slate-800 pt-3">Triagem automatizada. Não substitui parecer de advogado.</p>`;
     $("analysisBox").classList.remove("hidden");
     $("emailGeralBox").classList.add("hidden");
+    $("emailGeralBox").innerHTML = "";
 
     addHistory(parecer.status || "REVISAR_MANUALMENTE", parecer.resumo || "Análise concluída.", sourceLabel.startsWith("Análise por IA") ? "IA" : "Local");
   }
@@ -1178,18 +1244,7 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
         return;
       }
       if (e.target.closest("[data-email-geral]")) {
-        const texto = $("analysisBox").dataset.emailGeral || "";
-        const box = $("emailGeralBox");
-        box.classList.remove("hidden");
-        box.innerHTML = `
-          <div class="font-bold text-xs">E-mail único para a imobiliária</div>
-          <pre class="font-mono text-[11px] whitespace-pre-wrap break-words p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${escapeHtml(texto)}</pre>
-          <button type="button" id="copyEmailGeral" class="no-print px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold">Copiar e-mail</button>`;
-        return;
-      }
-      if (e.target.closest("#copyEmailGeral")) {
-        const ok = await copyText($("analysisBox").dataset.emailGeral || "");
-        e.target.closest("#copyEmailGeral").textContent = ok ? "Copiado!" : "Falhou";
+        openEmailForm();
         return;
       }
       const markBtn = e.target.closest("[data-mark]");
@@ -1205,6 +1260,14 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
       if (e.target.closest("#printBtn")) {
         $("printDate").textContent = `Gerado em ${new Date().toLocaleString("pt-BR")} · v${APP_VERSION}`;
         window.print();
+      }
+    });
+
+    bind("emailGeralBox", "click", async (e) => {
+      if (e.target.closest("#emGerarBtn")) return generateEmail();
+      if (e.target.closest("#copyEmailGeral")) {
+        const ok = await copyText($("analysisBox").dataset.emailGeral || "");
+        e.target.closest("#copyEmailGeral").textContent = ok ? "Copiado!" : "Falhou";
       }
     });
 
@@ -1226,4 +1289,4 @@ Regras: art. 4º (multa isenta por transferência de trabalho com 30 dias de avi
 })();
 </script>
 </body>
-  </html>
+</html>
